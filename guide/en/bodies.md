@@ -39,3 +39,18 @@ level.
 
 <!-- src: 29b98740359c -->
 ![A hole taken out of the composition](../images/en/bodies-04-moved-out.png)
+
+<!-- src: 67afc8caedac -->
+## Seeing a body from the “Navigator”
+
+<!-- src: f7514eef818e -->
+With the part closed, unfolding its row in the “Navigator” lists its bodies. Hovering one of them
+draws it in the view, through the part: filled with the colour of what it is, red for a
+machining, the part's material for a blank; its edges plain where they are seen, dashed where the
+material hides them. A composition shows what it gives, a “Profile” only its outline.
+
+<!-- src: 8043c51757fb -->
+![A hole hovered in the “Navigator”, drawn through the rail](../images/en/bodies-05-hover.png)
+
+<!-- src: 4e642cca463c -->
+With the part open, its bodies are already drawn: hovering a row marks the body in the view.
