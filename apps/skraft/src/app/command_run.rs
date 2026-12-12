@@ -707,6 +707,11 @@ impl SkraftApp {
                     self.ctx.request_repaint();
                 }
             }
+            Action::HoverNavigatorBody(b) => {
+                if e.set_navigator_body_hover(b) {
+                    self.ctx.request_repaint();
+                }
+            }
             Action::HoverParts(paths) => {
                 if e.set_parts_hover(paths) {
                     self.ctx.request_repaint();

@@ -339,7 +339,7 @@ pub fn navigator(
     let weak = ui.visuals().weak_text_color();
     let on_selection = ui.visuals().selection.stroke.color;
     let mut over = None;
-    let mut over_body = None;
+    let mut over_body: Option<OverBody> = None;
     // The body whose profile is edited: its « Profil » row the one selected.
     let editing = editor.profile_body();
     // The components in error at any depth, each found once (definitions are shared).
@@ -361,7 +361,7 @@ pub fn navigator(
             let top = ui.cursor().top();
             let on_path = row.on_path;
             match &row.body {
-                Some(b) if b.profile => profile_row(ui, editor, &row, height, editing, actions),
+                Some(b) if b.profile => profile_row(ui, editor, &row, height, editing, actions, &mut over_body),
                 Some(_) => body_row(ui, editor, row, height, (salt, folds), actions, (&mut over_body, &mut clicked)),
                 None => occurrence_row(ui, cx, row, folds, &mut errors, (&mut over, &mut clicked), actions),
             }
@@ -378,8 +378,20 @@ pub fn navigator(
     }
     paint_drag_ghost(ui.ctx());
     actions.push(Action::HoverNavigator(over));
-    actions.push(Action::HoverMachining(over_body));
+    // Its part open: hovered as in the view; closed, what it makes drawn over everything — a
+    // composition's or a node's result (docs/render/look.md#a-body-hovered-in-the-navigator).
+    let (open, closed) = match over_body {
+        Some((_, id, true, false)) => (Some(id), None),
+        Some((_, _, true, true)) | None => (None, None),
+        Some((path, id, false, profile)) => (None, Some((path, id, profile))),
+    };
+    actions.push(Action::HoverMachining(open));
+    actions.push(Action::HoverNavigatorBody(closed));
 }
+
+/// The body row hovered: the path of what holds it, its id, whether its part is open on it,
+/// whether it is its « Profil » row.
+type OverBody = (EntityPath, Id, bool, bool);
 
 /// What the rows of the navigator's tree read.
 #[derive(Clone, Copy)]
@@ -659,6 +671,13 @@ fn occurrence_row(
         *over = Some(path.clone());
     }
     crate::kit::handles::publish(|| format!("navigator:occurrence:{}", o.id.0), response.rect);
+    // Its fold toggle, one indent wide after its indents (`tree_line`): a scenario unfolds it.
+    if row.fold.is_some() {
+        let indent = ui.spacing().indent;
+        let left = response.rect.left() + indent * path.occurrences.len() as f32;
+        let fold = egui::Rect::from_x_y_ranges(left..=left + indent, response.rect.y_range());
+        crate::kit::handles::publish(|| format!("navigator:fold:{}", o.id.0), fold);
+    }
     // Bodies dragged onto their part's row: to its root (decision 0044).
     // Dragged (decision 0044): the selected occurrences of its module with it when it
     // is selected. Dropped on: a part takes bodies or parts in, at its root; a module
@@ -1282,9 +1301,18 @@ fn body_rows<'d>(
 /// A body's « Profil » line, under it on the band of its part's bodies: selected while it is
 /// edited (`editing`, in the part or composition open), a click editing it (its part and composition
 /// opened).
-fn profile_row(ui: &mut egui::Ui, editor: &Editor, row: &NavigatorRow, height: f32, editing: Option<Id>, actions: &mut Vec<Action>) {
+fn profile_row(
+    ui: &mut egui::Ui,
+    editor: &Editor,
+    row: &NavigatorRow,
+    height: f32,
+    editing: Option<Id>,
+    actions: &mut Vec<Action>,
+    over: &mut Option<OverBody>,
+) {
     let Some(b) = &row.body else { return };
     let path = EntityPath::new(row.path.clone(), row.occurrence.id).in_composition(b.group.clone());
+    let open = editor.open_part_path().as_ref() == Some(&path) && editor.showing_machinings();
     let editing = editor.open_part_path().as_ref() == Some(&path) && editing == Some(b.body.id);
     let v = ui.visuals();
     let tint = if row.occurrence.hidden || row.hidden_above { hidden_color(v, true) } else { v.text_color() };
@@ -1299,6 +1327,9 @@ fn profile_row(ui: &mut egui::Ui, editor: &Editor, row: &NavigatorRow, height: f
         let label = egui::RichText::new(t!("panel.navigator.profile")).color(tint);
         ui.add(egui::Label::new(label).selectable(false).truncate());
     });
+    if ui.rect_contains_pointer(response.rect) {
+        *over = Some((path.clone(), b.body.id, open, true));
+    }
     if response.tip(t!("panel.navigator.profile_tip")).clicked() && !editing {
         actions.push(Action::EditProfile(path, b.body.id));
     }
@@ -1676,15 +1707,15 @@ fn body_row(
     height: f32,
     folds: (egui::Id, &mut FastSet<egui::Id>),
     actions: &mut Vec<Action>,
-    (over, clicked): (&mut Option<Id>, &mut Option<(Pickable, list_select::Gesture)>),
+    (over, clicked): (&mut Option<OverBody>, &mut Option<(Pickable, list_select::Gesture)>),
 ) {
     let Some(b) = &row.body else { return };
     let look = body_look(ui, editor, &row, b);
     let (response, (toggled, renamed, split)) = body_line(ui, editor, &row, b, &look, height, folds);
     let response = body_tip(response, b, &look);
     let BodyLook { shown, selected, rename, rename_own, renaming, .. } = look;
-    if shown && ui.rect_contains_pointer(response.rect) {
-        *over = Some(b.body.id);
+    if ui.rect_contains_pointer(response.rect) {
+        *over = Some((look.path.clone(), b.body.id, shown, false));
     }
     // Dragged (decision 0044): the selected siblings with it when it is selected.
     crate::kit::handles::publish(|| format!("navigator:body:{}", b.body.id.0), response.rect);

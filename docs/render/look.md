@@ -1,6 +1,6 @@
 ---
 status: built
-code: [crates/render/src/lib.rs, crates/render/src/shader.wgsl, crates/model/src/io/assets.rs, crates/theme/src/lib.rs, apps/skraft/src/kit/style.rs, apps/skraft/src/workspaces/common/viewport.rs, crates/tools/src/section_cut.rs, crates/tools/src/tools/paint.rs, crates/tools/src/texture.rs, crates/tools/src/tools/sample.rs, crates/tools/src/editor/view.rs, crates/tools/src/tools/section.rs, crates/model/src/settings.rs]
+code: [crates/render/src/lib.rs, crates/render/src/shader.wgsl, crates/tools/src/scene.rs, apps/skraft/src/workspaces/common/cards/navigator.rs, crates/model/src/io/assets.rs, crates/theme/src/lib.rs, apps/skraft/src/kit/style.rs, apps/skraft/src/workspaces/common/viewport.rs, crates/tools/src/section_cut.rs, crates/tools/src/tools/paint.rs, crates/tools/src/texture.rs, crates/tools/src/tools/sample.rs, crates/tools/src/editor/view.rs, crates/tools/src/tools/section.rs, crates/model/src/settings.rs]
 ---
 
 # Rendering and look
@@ -398,3 +398,32 @@ without X-ray. A ghost's own opacity over the ghosts' rides with its placement
 (`render::Placement::opacity`: a machining's).
 
 Not yet: cycling through stacked solids on repeated clicks.
+
+## A body hovered in the navigator
+
+A body row of the navigator hovered while its part is closed — a body, a composition, a node
+(rounds, chamfers, tapers), a body of a generator's source — draws what it computes in the view,
+where it lies in its part (`Editor::set_navigator_body_hover`, `Editor::navigator_body_now`;
+the path of what holds it, a composition or a source as `Document::resolve_container` gives it):
+
+- **Its faces**, see-through over everything, the part around included: the batch drawn
+  `render::Batch::over`, its faces as a ghost's (`fs_face_ghost`) with no depth test
+  (`faces_over`), after the ghosts' faces and before the lines, which they would wash out. In
+  the colour of what it is, the `Look` its part open would give it
+  ([Opening a part](../model/opening-a-part.md)): a blank in its part's material, a machining
+  red, an intersection blue-green, a failed one its own colour.
+- **Its edges**, the B-rep edges of its mesh (`Snaps::edges`), in the hover's ink with the
+  drawing tools' pen (`Pen::x_ray`): plain where seen, translucent dashes where hidden, lifted
+  over the edges they lie on ([Depth of lines](display.md#depth-of-lines)). No silhouette: a
+  cylinder shows its two circles, its faces its shape.
+- **Its « Profil » row**: the profile's lines alone, as its part open draws them (`draw_profile`:
+  an extrusion's bottom cap, a revolution's half profile and its axis), with the same pen.
+
+Its solid is meshed under a key of its own (`HOVERED_BODY_KEY`, `DisplayScene::set_hovered_body`),
+asked of the kernel when it has no mesh yet: a body not drawn before shows once meshed. Not
+drawn while its part is hidden, unless the hidden are shown. With its part open, its bodies are
+drawn already: a row hovered marks its body as the view's hover does.
+
+*Why*: closed, a part shows its shape alone; a hole inside it, the result of a composition, the
+body a node rounds could only be seen by opening it. The faces tell what the body is, the dashed
+edges where it lies under the material.

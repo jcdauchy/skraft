@@ -1,0 +1,21 @@
+{
+  "summary": "A rail's hole hovered in the navigator, the rail closed: drawn through the rail (guide/fr/bodies.md).",
+  "steps": [
+    { "call": "view.camera", "params": { "perspective": true, "eye": [260, -140, 170], "target": [60, 40, 0] } },
+    { "note": "A rail, 600 × 80, 20 thick.",
+      "call": "tool.input", "params": { "inputs": [{ "tool": "cuboid" }, { "click": { "at": [0, 0, 0] } }, { "vcb": "600;80" }, { "vcb": "20" }, { "tool": "select" }] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "note": "Opened, a hole through it near its end.",
+      "call": "tool.input", "params": { "inputs": [{ "double_click": { "at": [100, 40, 20] } }, { "tool": "cylinder" }, { "click": { "at": [50, 40, 20] } }, { "vcb": "8;-20" }, { "tool": "select" }] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "note": "The hole cuts the rail: π × 8² × 20 taken away.",
+      "call": "model.geometry", "params": { "volume": true }, "expect": { "/parts/0/bodies/1/id": 6, "/parts/0/bodies/1/sign": "negative", "/parts/0/volume": 955978.7614034051 } },
+    { "note": "Closed: the rail's shape alone in the view.",
+      "call": "context.close" },
+    { "call": "app.state", "expect": { "/open_part": null } },
+    { "note": "Its bodies unfolded in the navigator, the hole hovered.",
+      "call": "ui.click", "params": { "where": { "handle": "navigator:fold:5" } }, "window": true },
+    { "call": "ui.move", "params": { "where": { "handle": "navigator:body:6" } }, "window": true },
+    { "shot": "bodies-05-hover", "around": ["view", "card:view.navigator"] }
+  ]
+}
