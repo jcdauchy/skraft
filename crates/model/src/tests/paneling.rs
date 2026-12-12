@@ -711,3 +711,81 @@ fn a_shared_panel_panelled_again_splits_when_no_longer_equal() {
     heights.sort_by(f64::total_cmp);
     assert!((heights[0] - 264.0).abs() < 1e-6 && (heights[1] - 300.0).abs() < 1e-6, "the sides' edges: {heights:?}");
 }
+
+/// One of two equal panels sharing a part sliced alone (« Celui-ci »), then cut alone: the
+/// generator made takes that panel's key along, its source still made by the paneling — as
+/// « Rendre unique » separates it — and both follow it (reported 2026-12-12: the source frozen).
+#[test]
+fn a_shared_panel_sliced_alone_keeps_its_source_made() {
+    for dropped in [vec![], vec![1]] {
+        let mut h = History::new(Document::new());
+        let (o, module, p) = two_sides(&mut h, &[]);
+        let sides = h.document().module(module).unwrap().occurrences().to_vec();
+        let shared = sides[0].component;
+        let slice = Slice {
+            frame: frame_across(DVec3::ZERO, DVec3::Z),
+            cuts: vec![skraft_kernel::Bound::Extent { fraction: 0.5, offset: 0.0 }],
+            dropped: dropped.clone(),
+            reuse: false,
+        };
+        h.apply(Operation::Generate {
+            kept: Vec::new(),
+            removed: Vec::new(),
+            targets: vec![(EntityPath::new(vec![o], sides[1].id), GeneratorKind::Slice(slice))],
+            scope: Scope::This,
+        })
+        .unwrap();
+        let d = h.document();
+        let panels = d.generators()[0].clone();
+        let sliced = d.generators()[1].clone();
+        assert_eq!(d.module(module).unwrap().occurrence(sides[0].id).unwrap().component, shared, "the other side left");
+        assert_eq!(panels.outputs.iter().map(|x| x.part).collect::<Vec<_>>(), [shared, sliced.id], "{dropped:?}: the key taken along");
+        assert!(sliced.source.defs.iter().any(|x| x.is_generated()), "{dropped:?}: the source still made");
+        // Thicker: the side left and the slices follow.
+        let volumes = |d: &Document| -> Vec<f64> {
+            [shared]
+                .into_iter()
+                .chain(sliced.outputs.iter().map(|x| x.part))
+                .map(|x| d.part(x).unwrap().shape().volume().unwrap())
+                .collect()
+        };
+        let before = volumes(d);
+        h.apply(Operation::SetGenerator { generator: panels.id, kind: GeneratorKind::Paneling(Paneling { thickness: 36.0, ..p }) })
+            .unwrap();
+        for (w, v) in volumes(h.document()).iter().zip(&before) {
+            assert!((w / v - 2.0).abs() < 1e-6, "{dropped:?}: {w} {v}");
+        }
+    }
+}
+
+/// A body added to one of two equal panels sharing a part, « Celui-ci »: its copy still made by
+/// the paneling for its key, as « Rendre unique » separates it (`separate`), and both follow it.
+#[test]
+fn a_shared_panel_changed_alone_keeps_its_generator() {
+    let mut h = History::new(Document::new());
+    let (o, module, p) = two_sides(&mut h, &[]);
+    let sides = h.document().module(module).unwrap().occurrences().to_vec();
+    let shared = sides[0].component;
+    let primitive = Primitive::Box { origin: DVec3::ZERO, size: DVec3::splat(5.0) };
+    h.apply(Operation::AddBody {
+        target: EntityPath::new(vec![o], sides[1].id),
+        primitive,
+        placement: DAffine3::IDENTITY,
+        sign: Sign::Negative,
+        scope: Scope::This,
+    })
+    .unwrap();
+    let d = h.document();
+    let copy = d.module(module).unwrap().occurrence(sides[1].id).unwrap().component;
+    assert_ne!(copy, shared, "a copy of its own");
+    let g = d.generators()[0].clone();
+    assert_eq!(g.outputs.iter().map(|x| x.part).collect::<Vec<_>>(), [shared, copy], "the key taken along");
+    assert!(d.part(copy).unwrap().defs.iter().any(|x| x.is_generated()), "still made");
+    // Thicker: both sides follow.
+    let v = [shared, copy].map(|x| d.part(x).unwrap().shape().volume().unwrap());
+    h.apply(Operation::SetGenerator { generator: g.id, kind: GeneratorKind::Paneling(Paneling { thickness: 36.0, ..p }) }).unwrap();
+    let d = h.document();
+    let w = [shared, copy].map(|x| d.part(x).unwrap().shape().volume().unwrap());
+    assert!((w[0] / v[0] - 2.0).abs() < 1e-6, "{w:?} {v:?}");
+    assert!(w[1] > v[1] * 1.5, "the copy thicker too: {w:?} {v:?}");
+}

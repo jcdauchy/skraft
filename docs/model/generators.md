@@ -85,7 +85,8 @@ it, chained — is `Document::settle_key`'s, the same for every kind.
 - **A part made made unique** (« Rendre unique ») is separated, not detached, when it is shared
   by several keys and no other occurrence stands for the key its occurrence does: the copy takes
   that key, still made (`made_unique`), as a panel no longer equal gets a part of its own. Else
-  — a key is one part — the copy is detached.
+  — a key is one part — the copy is detached. So does every gesture under « Celui-ci » that
+  copies a part made (`separate`: painting, adding a body, a round…).
 - **A module made unique** places the same parts made: they share their generator. Parts made
   pasted keep their shape, not their generator. A file read checks the generators (an output
   at least, each made or chained, the source sound, keys within the kind, ids apart from the

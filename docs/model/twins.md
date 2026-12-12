@@ -47,7 +47,11 @@ once (through every occurrence above). Then, for each component:
 - **One part made** (« Rogner »): the part makes it itself, or the copy the twins share.
 
 The copies are made before the change in place, from the part as it was. A part made copied
-leaves its own generator: in the copy's source its generated body is frozen (`own_source`).
+leaves its own generator: in the copy's source its generated body is frozen (`own_source`) —
+unless it is shared by several keys and the twins alone stand for some (`keys_of_twins`): the
+copy takes those keys along, still made by its generator, chained (one of two mirrored panels
+sliced under « only these »), as « Rendre unique » separates a part made
+([Generators](generators.md#making-and-changing-them)).
 An occurrence reached through a module placed twice is one occurrence; reached with two
 changes, the module gets one of its own for the second (OpenCutList's parting ancestors).
 

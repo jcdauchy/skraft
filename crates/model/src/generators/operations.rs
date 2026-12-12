@@ -136,6 +136,8 @@ impl Document {
         for TwinGroup { key, occurrences, first } in &groups {
             let (part, kind) = (key.0, &targets[*first].1);
             let in_place = twins.in_place(part, key);
+            // A part made whose keys these twins alone stand for: they take them along.
+            let taken = if in_place { Vec::new() } else { self.keys_of_twins(part, occurrences) };
             let point = |d: &mut Document, to: Id| -> Result<()> {
                 for (holder, occurrence) in occurrences {
                     if let Some(o) = d.module_mut(*holder)?.occurrence_mut(*occurrence) {
@@ -147,11 +149,12 @@ impl Document {
             // One part made: the part makes it itself, or its copy for these twins.
             if let [k] = &kind.keys()[..] {
                 let made = if in_place { part } else { self.copy_component(part)? };
+                self.take_keys(part, &taken, made);
                 point(self, made)?;
                 self.generate_in_place(made, kind, k.clone())?;
                 continue;
             }
-            let module = self.generated_module(part, kind, in_place)?;
+            let module = self.generated_module(part, kind, in_place, &taken)?;
             if in_place {
                 // Every occurrence of the part left: they follow the change most take.
                 self.change_occurrences(|o| o.component == part, |o| o.component = module);
@@ -169,6 +172,41 @@ impl Document {
         for g in &mut self.generators {
             for o in g.outputs.iter_mut().filter(|o| o.part == part) {
                 o.part = generator;
+            }
+        }
+    }
+
+    /// The keys of the part made `part` that the occurrences `twins` (each by the module holding
+    /// it) stand for, when no other occurrence stands for them and the part keeps one at least:
+    /// a change of those twins alone takes them along, its copy still made by the generator —
+    /// as « Rendre unique » separates a part made ([`Document::made_unique`]). None otherwise (a
+    /// key is one part, or is placed elsewhere too): the copy's generated body is frozen
+    /// (docs/model/twins.md#what-a-generators-change-is).
+    fn keys_of_twins(&self, part: Id, twins: &[(Id, Id)]) -> Vec<OutputKey> {
+        let Some((g, first)) = self.generator_of(part) else { return Vec::new() };
+        let (mut keys, mut others) = (Vec::new(), Vec::new());
+        for (holder, c) in &self.components {
+            let ComponentKind::Module(m) = &c.kind else { continue };
+            for o in m.occurrences().iter().filter(|o| o.component == part) {
+                let key = o.key.clone().unwrap_or_else(|| first.key.clone());
+                let to = if twins.contains(&(*holder, o.id)) { &mut keys } else { &mut others };
+                if !to.contains(&key) {
+                    to.push(key);
+                }
+            }
+        }
+        let shared = g.outputs.iter().filter(|o| o.part == part).count();
+        if keys.iter().any(|k| others.contains(k)) || keys.len() >= shared {
+            return Vec::new();
+        }
+        keys
+    }
+
+    /// The keys `keys` of the part made `part` made into `to` now.
+    fn take_keys(&mut self, part: Id, keys: &[OutputKey], to: Id) {
+        for g in &mut self.generators {
+            for o in g.outputs.iter_mut().filter(|o| o.part == part && keys.contains(&o.key)) {
+                o.part = to;
             }
         }
     }
@@ -192,12 +230,13 @@ impl Document {
     }
 
     /// The generator of kind `kind` made from the part `part` — `goes`: the part goes, a part
-    /// made going into this one's source —, added to the document, and the module made to place
+    /// made going into this one's source; else the keys `taken` of a part made go into it —,
+    /// added to the document, and the module made to place
     /// what it makes: a part per key — its generated body still empty, made by
     /// [`Document::update_generators`] —, named after the part (« Plateau#1 », « Plateau#2 »,
     /// automatic for a part named so); the module a plain one, named after what it is
     /// (« Tranchage#1 »), which may be ungrouped without the generator.
-    fn generated_module(&mut self, part: Id, kind: &GeneratorKind, goes: bool) -> Result<Id> {
+    fn generated_module(&mut self, part: Id, kind: &GeneratorKind, goes: bool, taken: &[OutputKey]) -> Result<Id> {
         let consumed = self.component(part)?.clone();
         let ComponentKind::Part(content) = &consumed.kind else { return Err(Error::NotAPart(part)) };
         let base = crate::name_base(&consumed.name).to_owned();
@@ -211,6 +250,8 @@ impl Document {
         let id = self.fresh_id();
         if goes {
             self.consumed_by(part, id);
+        } else {
+            self.take_keys(part, taken, id);
         }
         let source = Arc::new(self.own_source(content, id));
         let name = (consumed.name.clone(), consumed.named);
