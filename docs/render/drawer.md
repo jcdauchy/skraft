@@ -61,13 +61,15 @@ lengths' helpers written on it). A primitive may draw both its outline and its f
   not hide at its alpha, no depth written: the faded and half faded guides); `hidden` (its
   hidden part drawn again). Helpers: `bold`,
   `bold_if`, `dashed` (long dashes, anchored), `dotted`, `anchored`, `over`, `blended`,
-  `hidden`, `x_ray` (plain where seen, translucent long dashes where hidden), `Pen::dimension`
+  `hidden`, `lifted`, `x_ray` (plain where seen, translucent long dashes where hidden, lifted),
+  `Pen::dimension`
   ([Dimensions](#dimensions)), `Pen::guide` (long dashes laid on screen, blended when
   translucent).
 - **`Brush`** (fills): `color` (its alpha the opacity), `layer`, `cull_back` (`front_only`: a
   translucent box's back and front not adding up).
-- **Layers**: `Scene` (depth-tested, the default), `Over` (Kuix's `on_top`), `Axis` (the model's
-  axes, [Depth of lines](display.md#depth-of-lines)), and `Scene` with
+- **Layers**: `Scene` (depth-tested, the default), `Over` (Kuix's `on_top`), `Lifted` (a hair
+  nearer, over the edges it lies on: the model's axes and every `x_ray` line,
+  [Depth of lines](display.md#depth-of-lines)), and `Scene` or `Lifted` with
   its hidden part shown in its own style (`Hidden`, Kuix's `show_hidden_lines`: long dashes by
   default, its colour and width optional, its alpha scaled by `alpha`, `HIDDEN_ALPHA` 0.3 by
   default), blended over the faces that hide it. Fills take the same layers.
@@ -87,7 +89,8 @@ gives an axis' ink, `ink_along` that of the axis a direction runs along.
 ## Dimensions
 
 Every line that gives or leads to a dimension draws with one pen, `Pen::dimension(color)`: long
-dashes anchored, **in the scene**, in full colour where seen, and where faces hide it the same
+dashes anchored, **in the scene** (a hair nearer: over the edges it lies on, `Lifted`), in full
+colour where seen, and where faces hide it the same
 dashes at `HIDDEN_ALPHA`, blended over them (they take the colour of what hides them). The
 hidden part keeps the anchoring of the part seen (`viewport.rs`: same stipple, same `Lay`), so
 the dashes run on through what hides them; bold under an axis lock where the tool locks one.
