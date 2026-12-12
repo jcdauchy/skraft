@@ -41,10 +41,13 @@ Here, a shelf 400 by 150, 18 thick, seen from above.
 Each grip has a single gesture. It is taken by a click and dropped by another, or dragged;
 Escape cancels the gesture under way. Each gesture is then undone in one go.
 
-<!-- src: cfbf80b5275a -->
+<!-- src: c4b988f3d2ae -->
 - **A corner** (square) moves alone: its two sides pivot to follow it. With Shift held, its two
   sides keep their direction and move with it: a rectangle stays a rectangle. The pointer says
   so: “Sides kept”.
+  Dropped on a neighbouring corner, it merges with it: the pointer snaps to it and shows
+  “Merge the corners”. On the click, the corner moved goes away with the side that joined them;
+  the neighbour stays in its place and keeps its fillet.
 - **A side**, taken anywhere along it, moves parallel to itself; its neighbours get longer or
   shorter. A bent side keeps its bulge.
 - **The diamond** in the middle of a side sets its bulge: the side goes through the pointer.
@@ -55,7 +58,8 @@ Escape cancels the gesture under way. Each gesture is then undone in one go.
 - **The round** inside a corner sets its fillet. Brought back onto the corner, it makes it
   sharp.
 - **A double-click on a straight side** adds a corner there.
-- **Delete** on a corner removes it; on a round, makes the corner sharp.
+- **Delete** on a corner removes it; on a round, makes the corner sharp; on a diamond,
+  straightens the side.
 
 <!-- src: 3de366bf9818 -->
 The roundings stay tangent whatever is pulled: a fillet is a radius carried by its corner, not
@@ -85,15 +89,17 @@ values](values.md)).
 <!-- src: a48435575e3a -->
 On Mac, the copy key is Option; elsewhere, Ctrl.
 
-<!-- src: c121be06c50a -->
+<!-- src: d48b0524935a -->
 | Grip | Key | Effect |
 |---|---|---|
 | Corner | Shift held | Keep its sides' direction |
 | Corner | → ← ↑ | Lock the move on the red, green or blue axis |
 | Corner | Delete | Remove the corner |
+| Corner | dropped on a neighbour | Merge the two corners |
 | Straight side | double click | Add a corner |
 | Diamond | Option, short press | Measure and type the bulge or the radius |
 | Diamond | double click | Take the last bulge again |
+| Diamond | Delete | Straighten the side |
 | Round | Shift held, double click | Take the last fillet radius again |
 | Round | Delete | Make the corner sharp |
 | All | Escape | Cancel the gesture under way; with none, close the profile |
@@ -101,14 +107,17 @@ On Mac, the copy key is Option; elsewhere, Ctrl.
 <!-- src: af1b7967e28a -->
 ## Good to know
 
-<!-- src: dcae8fc1a986 -->
+<!-- src: e1d74b3147dc -->
 - A fillet too large for its sides is reduced, and its round then shows in another colour; the
   radius asked is kept and comes back when there is room again.
 - Two fillets sharing a side too short are reduced together, until they meet without a break.
 - A turned part's profile is edited the same way. A corner or a side stops on the axis without
   crossing it, and a corner lying on the axis slides along it.
 - The thickness is not set here: it is stretched with [Stretch](stretch.md).
-- “The outline would cross itself, or have no area: not applied”.
+- “The outline would cross itself, or have no area: not applied”. So does a corner dropped on
+  another corner that is not its neighbour.
+- “At least three corners are needed, or a bent side: not applied”: when removing or merging a
+  corner of a triangle, for example.
 - “A corner would have no angle, its arc tangent to the side next to it: not applied”: the bulge
   reaches its limit, that of a half circle on the side (half the side) when its neighbours are
   square to it. Just below, it goes through.
