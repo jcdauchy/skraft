@@ -25,7 +25,9 @@
 //! [`Style::ghost_opacity`], depth tested without writing depth. With
 //! [`Batch::faint_edges`], its edges and silhouettes are drawn so too, at
 //! [`Style::ghost_edge_opacity`] (what the eraser would take). With [`Batch::faces_only`], none
-//! of them: its faces alone (the body a drawing tool makes, docs/model/bodies.md).
+//! of them: its faces alone (the body a drawing tool makes, docs/model/bodies.md). A batch
+//! drawn [`Batch::over`] has its faces alone, see-through over everything (a body hovered in
+//! the navigator, its part closed, whose lines the editor draws).
 
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
@@ -106,11 +108,15 @@ pub struct Batch {
     /// Its faces alone, no edge nor silhouette: what a tool draws the lines of itself (the body
     /// a drawing tool makes, docs/model/bodies.md#the-interface-of-bodies).
     pub faces_only: bool,
+    /// Its faces alone, see-through as a ghost's, over everything (no depth test): a body
+    /// hovered in the navigator, its part closed, whose lines the editor draws
+    /// (docs/render/look.md#marks).
+    pub over: bool,
 }
 
 impl Batch {
     pub fn new(key: u64, placements: Vec<Placement>) -> Self {
-        Batch { key, placements, ghost: false, faint_edges: false, dashed_edges: false, faces_only: false }
+        Batch { key, placements, ghost: false, faint_edges: false, dashed_edges: false, faces_only: false, over: false }
     }
 }
 
@@ -993,6 +999,8 @@ struct FacePipelines {
     faces_ghost: wgpu::RenderPipeline,
     /// A ghost highlighted: a wash of its tint over its faces, as see-through.
     faces_ghost_mark: wgpu::RenderPipeline,
+    /// A ghost batch drawn over everything ([`Batch::over`]): no depth test.
+    faces_over: wgpu::RenderPipeline,
 }
 
 impl FacePipelines {
@@ -1030,6 +1038,12 @@ impl FacePipelines {
             faces_cut: make("faces (section)", "fs_face_cut", depth(true), None),
             faces_ghost: make("faces (ghost)", "fs_face_ghost", depth(false), alpha),
             faces_ghost_mark: make("faces (ghost highlighted)", "fs_face_ghost_mark", depth(false), alpha),
+            faces_over: make(
+                "faces (over)",
+                "fs_face_ghost",
+                wgpu::DepthStencilState { depth_compare: Some(wgpu::CompareFunction::Always), ..depth(false) },
+                alpha,
+            ),
         }
     }
 }
@@ -1915,7 +1929,7 @@ impl Renderer {
             let faces = &self.faces;
             pass.set_pipeline(if section_on > 0.0 { &faces.faces_cut } else { &faces.faces });
             pass.set_vertex_buffer(1, inst.slice(..));
-            for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| !b.ghost) {
+            for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| !b.ghost && !b.over) {
                 let Some(m) = self.meshes.get(&b.key) else { continue };
                 if let (Some(v), Some(i)) = (&m.vertices, &m.indices) {
                     pass.set_vertex_buffer(0, v.slice(..));
@@ -1941,7 +1955,7 @@ impl Renderer {
                 // stays hidden.
                 pass.set_stencil_reference(1);
                 pass.set_pipeline(&self.cap_mark);
-                for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| !b.ghost) {
+                for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| !b.ghost && !b.over) {
                     let Some(m) = self.meshes.get(&b.key) else { continue };
                     if let (Some(v), Some(i)) = (&m.vertices, &m.indices) {
                         pass.set_vertex_buffer(0, v.slice(..));
@@ -1950,7 +1964,7 @@ impl Renderer {
                     }
                 }
                 pass.set_pipeline(&self.caps);
-                for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| !b.ghost) {
+                for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| !b.ghost && !b.over) {
                     let Some(m) = self.meshes.get(&b.key) else { continue };
                     if let (Some(v), Some(i)) = (&m.vertices, &m.indices) {
                         pass.set_vertex_buffer(0, v.slice(..));
@@ -1983,7 +1997,7 @@ impl Renderer {
                             (false, true) => &self.edges_all,
                             (false, false) => &self.edges,
                         });
-                        let drawn = |b: &&Batch| !b.faces_only && !b.faint_edges && b.ghost == ghost && b.dashed_edges == dashed;
+                        let drawn = |b: &&Batch| !b.faces_only && !b.faint_edges && !b.over && b.ghost == ghost && b.dashed_edges == dashed;
                         for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| drawn(b)) {
                             let Some(m) = self.meshes.get(&b.key) else { continue };
                             if let Some(e) = &m.edges {
@@ -2009,8 +2023,11 @@ impl Renderer {
                 pass.set_index_buffer(oi.slice(..), wgpu::IndexFormat::Uint32);
                 for dashed in [false, true] {
                     pass.set_pipeline(if dashed { &self.silhouettes_dashed } else { &self.silhouettes });
-                    for (b, r) in
-                        frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| !b.faces_only && !b.faint_edges && b.dashed_edges == dashed)
+                    for (b, r) in frame
+                        .batches
+                        .iter()
+                        .zip(&batch_ranges)
+                        .filter(|(b, _)| !b.faces_only && !b.faint_edges && !b.over && b.dashed_edges == dashed)
                     {
                         let Some(m) = self.meshes.get(&b.key) else { continue };
                         if let Some(s) = &m.silhouettes {
@@ -2035,7 +2052,7 @@ impl Renderer {
         {
             pass.set_pipeline(&self.faces.faces_ghost);
             pass.set_vertex_buffer(1, inst.slice(..));
-            for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| b.ghost) {
+            for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| b.ghost && !b.over) {
                 let Some(m) = self.meshes.get(&b.key) else { continue };
                 if let (Some(v), Some(i)) = (&m.vertices, &m.indices) {
                     pass.set_vertex_buffer(0, v.slice(..));
@@ -2136,7 +2153,22 @@ impl Renderer {
             pass.set_pipeline(&self.hidden);
             pass.draw(faint..hidden, 0..1);
         }
-        // Then over everything: the boxes' fronts, the fills, the overlay's lines.
+        // Then over everything: the faces of the batches drawn over, the boxes' fronts, the
+        // fills, the overlay's lines.
+        if let Some(inst) = &self.instances.buffer
+            && frame.batches.iter().any(|b| b.over)
+        {
+            pass.set_vertex_buffer(1, inst.slice(..));
+            pass.set_pipeline(&self.faces.faces_over);
+            for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| b.over) {
+                let Some(m) = self.meshes.get(&b.key) else { continue };
+                if let (Some(v), Some(i)) = (&m.vertices, &m.indices) {
+                    pass.set_vertex_buffer(0, v.slice(..));
+                    pass.set_index_buffer(i.slice(..), wgpu::IndexFormat::Uint32);
+                    pass.draw_indexed(0..m.index_count, 0, r.clone());
+                }
+            }
+        }
         if let Some(bb) = &self.box_instances.buffer
             && fronts
         {
@@ -2398,7 +2430,7 @@ fn fingerprint(frame: &Frame<'_>, size: [u32; 2], generation: u64) -> u64 {
     }
     frame.batches.len().hash(&mut h.0);
     for b in frame.batches {
-        (b.key, b.placements.len(), b.ghost, b.faint_edges, b.dashed_edges, b.faces_only).hash(&mut h.0);
+        (b.key, b.placements.len(), b.ghost, b.faint_edges, b.dashed_edges, b.faces_only, b.over).hash(&mut h.0);
         for p in &b.placements {
             h.m(&p.transform);
             h.fs(&p.tint);

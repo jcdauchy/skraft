@@ -664,25 +664,9 @@ impl Editor {
             let stretched = |id: Id| body_swaps.is_some_and(|s| s.contains_key(&id));
             for rb in r.bodies().filter(|b| !stretched(b.body) && !(hide_original && selected.contains(&b.body)) && !faded(b.body)) {
                 let Some(profile) = part.body(rb.body).and_then(|b| part.profile_of(b)) else { continue };
-                let outline = profile.outline();
-                let pts = skraft_model::kernel::profile::sample(&outline, BASE_STEP);
-                let place = t * rb.placement;
-                // An extrusion's bottom cap; a turned body's half profile in its XZ plane, and
-                // its axis along it.
-                let at = |q: glam::DVec2| match profile.extrusion() {
-                    Some((z0, _)) => place.transform_point3(q.extend(z0)),
-                    None => place.transform_point3(DVec3::new(q.x, 0.0, q.y)),
-                };
                 let edge = Pen::new(Color::Theme(ThemeColor::Edge));
                 let d = &mut Drawer::new(&self.camera, self.size, &doc.settings().units, &mut v.drawing);
-                d.pen(edge.bold()).curve(&pts.iter().map(|q| at(*q)).collect::<Vec<_>>(), true);
-                if profile.is_turned()
-                    && let Some((lo, hi)) = skraft_model::kernel::profile::bounds(&outline)
-                {
-                    let over = (hi.y - lo.y) * 0.1;
-                    let (a, b) = (place.transform_point3(DVec3::Z * (lo.y - over)), place.transform_point3(DVec3::Z * (hi.y + over)));
-                    d.pen(edge.stipple(Stipple::LongDashes)).line(a, b);
-                }
+                draw_profile(d, profile, &(t * rb.placement), edge.bold(), edge.stipple(Stipple::LongDashes));
             }
         }
         // The body a drawing tool makes in the open part: a ghost in its sign's hue, as it will
@@ -710,6 +694,42 @@ impl Editor {
             };
             let p = ViewPlacement { transform: g.placement, faded: false, material, look, ghost: true, faint_edges: false };
             v.batches.push((crate::scene::BODY_GHOST_KEY, vec![p]));
+        }
+        // The body hovered in the navigator, its part closed: its faces see-through over
+        // everything in the colour of what it is (a blank in its part's material), its edges in
+        // the hover's ink, plain where seen and dashed where hidden — as the shape a drawing tool
+        // draws —, over the edges they lie on as the model's axes are; once meshed for the solid
+        // it has now. Its profile hovered: that profile's lines alone. Neither when its part is
+        // hidden, unless the hidden are shown (docs/render/look.md#marks).
+        let hovered = self.navigator_body_now().filter(|h| {
+            let active = self.context.iter().copied().chain(self.open_part).collect::<Vec<Id>>();
+            show_hidden || !crate::scene::is_chain_hidden(doc, &h.chain, &active)
+        });
+        let hover_pen = Pen::new(Color::Theme(ThemeColor::Hover)).x_ray();
+        if let Some(h) = &hovered
+            && let Some(profile) = &h.profile
+        {
+            let d = &mut Drawer::new(&self.camera, self.size, &doc.settings().units, &mut v.drawing);
+            draw_profile(d, profile, &h.transform, hover_pen, hover_pen.stipple(Stipple::LongDashes));
+        } else if let Some(h) = hovered
+            && self.scene.hovered_body().is_some_and(|s| std::sync::Arc::ptr_eq(s, &h.solid))
+        {
+            let material = match h.look {
+                Look::Blank | Look::LinkedBlank => self
+                    .scene
+                    .placements()
+                    .flat_map(|(_, places)| places)
+                    .find(|p| p.path == h.chain && !p.stand_in)
+                    .map_or(Seen::NONE, |p| p.material),
+                _ => Seen::NONE,
+            };
+            let faces = ViewPlacement { transform: h.transform, faded: false, material, look: h.look, ghost: true, faint_edges: false };
+            v.batches.push((crate::scene::HOVERED_BODY_KEY, vec![faces]));
+            if let Some(mesh) = self.scene.definition_mesh(crate::scene::HOVERED_BODY_KEY).and_then(|m| m.parts.first()) {
+                let d = &mut Drawer::new(&self.camera, self.size, &doc.settings().units, &mut v.drawing);
+                d.pen(hover_pen);
+                draw_edges(d, &mesh.snaps.edges, &h.transform);
+            }
         }
         // While an open part's machinings show, the selection and hover are its machinings.
         let tool_at = |id: Id| {
@@ -1135,5 +1155,44 @@ fn push_to(batches: &mut Batches, key: Id, p: ViewPlacement) {
     match batches.iter_mut().find(|(k, _)| *k == key) {
         Some((_, ps)) => ps.push(p),
         None => batches.push((key, vec![p])),
+    }
+}
+
+/// The edges `edges` (in their solid's axes) placed by `t`, with the drawer's pen.
+fn draw_edges(d: &mut Drawer<'_>, edges: &[skraft_model::kernel::SnapEdge], t: &DAffine3) {
+    use skraft_model::kernel::SnapCurve;
+    for e in edges {
+        match &e.curve {
+            SnapCurve::Segment { a, b } => {
+                d.line(t.transform_point3(*a), t.transform_point3(*b));
+            }
+            SnapCurve::Arc { center, x, y, radius, sweep } => {
+                let (x, y) = (t.transform_vector3(*x), t.transform_vector3(*y));
+                d.arc(t.transform_point3(*center), x.cross(y), x * *radius, *sweep, std::f64::consts::TAU / 96.0);
+            }
+            SnapCurve::Polyline { points, .. } => {
+                d.curve(&points.iter().map(|p| t.transform_point3(*p)).collect::<Vec<_>>(), false);
+            }
+        }
+    }
+}
+
+/// The profile of a profiled body placed by `place` (the body's axes to the world's), with
+/// `outline`: an extrusion's bottom cap, the cap the profile is drawn on; a turned body's half
+/// profile in its XZ plane, then its axis along it with `axis` (docs/model/bodies.md).
+fn draw_profile(d: &mut Drawer<'_>, profile: &skraft_model::BodyProfile, place: &DAffine3, outline: Pen, axis: Pen) {
+    let shape = profile.outline();
+    let pts = skraft_model::kernel::profile::sample(&shape, BASE_STEP);
+    let at = |q: glam::DVec2| match profile.extrusion() {
+        Some((z0, _)) => place.transform_point3(q.extend(z0)),
+        None => place.transform_point3(DVec3::new(q.x, 0.0, q.y)),
+    };
+    d.pen(outline).curve(&pts.iter().map(|q| at(*q)).collect::<Vec<_>>(), true);
+    if profile.is_turned()
+        && let Some((lo, hi)) = skraft_model::kernel::profile::bounds(&shape)
+    {
+        let over = (hi.y - lo.y) * 0.1;
+        let (a, b) = (place.transform_point3(DVec3::Z * (lo.y - over)), place.transform_point3(DVec3::Z * (hi.y + over)));
+        d.pen(axis).line(a, b);
     }
 }

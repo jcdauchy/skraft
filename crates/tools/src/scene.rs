@@ -172,6 +172,10 @@ pub fn preview_key(i: usize) -> Id {
 /// (docs/model/bodies.md#the-interface-of-bodies): among the preview keys, past them.
 pub const BODY_GHOST_KEY: Id = Id(PREVIEW_KEY.0 | (1 << 59));
 
+/// The key of the mesh of the body hovered in the navigator, its part closed: its lines drawn
+/// over everything (docs/render/look.md#marks).
+pub const HOVERED_BODY_KEY: Id = Id(1 << 58);
+
 /// What a piece of geometry of the scene is, for inferences: an occurrence's shape, or — an
 /// open part's recipe shown — its blank or the tool of one of its machinings.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -284,6 +288,9 @@ pub struct DisplayScene {
     veiled: Vec<Vec<Id>>,
     /// The source of the generator open, in the stead of a part made.
     stand_in: Option<StandIn>,
+    /// The solid of the body hovered in the navigator, its part closed, under
+    /// [`HOVERED_BODY_KEY`].
+    hovered_body: Option<Arc<Solid>>,
     /// The open occurrence whose recipe is shown, its meshes, and their placements in the
     /// world (the blank's, then each tool's).
     recipe_path: Option<EntityPath>,
@@ -431,6 +438,9 @@ impl DisplayScene {
         }
         if let Some(s) = self.stand_in.clone() {
             self.define(&s.solid, SOURCE_KEY, &BTreeMap::new(), &mut seen);
+        }
+        if let Some(s) = self.hovered_body.clone() {
+            self.define(&s, HOVERED_BODY_KEY, &BTreeMap::new(), &mut seen);
         }
         // Keep what the document shows, and what something else holds (undo, a job).
         self.solids.retain(|key, c| seen.contains(key) || Arc::strong_count(&c.solid) > 1);
@@ -761,6 +771,36 @@ impl DisplayScene {
         };
         self.stand_in = s;
         !same
+    }
+
+    /// The solid of the body hovered in the navigator, its part closed (none: left), meshed
+    /// under [`HOVERED_BODY_KEY`] at once — its mesh asked of the kernel when it has none, its
+    /// box drawn until then. Did it change?
+    pub fn set_hovered_body(&mut self, solid: Option<Arc<Solid>>) -> bool {
+        let same = match (&self.hovered_body, &solid) {
+            (None, None) => true,
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            _ => false,
+        };
+        if same {
+            return false;
+        }
+        if let Some(old) = self.hovered_body.take()
+            && let Some(keys) = self.users.get_mut(&(Arc::as_ptr(&old) as usize))
+        {
+            keys.retain(|k| *k != HOVERED_BODY_KEY);
+        }
+        self.definitions.remove(&HOVERED_BODY_KEY);
+        if let Some(s) = &solid {
+            self.define(s, HOVERED_BODY_KEY, &BTreeMap::new(), &mut FastSet::default());
+        }
+        self.hovered_body = solid;
+        true
+    }
+
+    /// The solid of the body hovered in the navigator, as meshed ([`DisplayScene::set_hovered_body`]).
+    pub fn hovered_body(&self) -> Option<&Arc<Solid>> {
+        self.hovered_body.as_ref()
     }
 
     /// The occurrences a tool shows though hidden, and those it hides (their paths): picked and

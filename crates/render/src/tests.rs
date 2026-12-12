@@ -2055,3 +2055,52 @@ fn storage_buffers_per_stage_is_the_renderers() {
     assert!(made(STORAGE_BUFFERS_PER_STAGE));
     assert!(!made(STORAGE_BUFFERS_PER_STAGE - 1));
 }
+
+/// A batch drawn over: its faces alone, see-through, seen through the part around it.
+#[test]
+fn a_batch_over_draws_its_faces_through_everything() {
+    let Some((device, queue)) = device() else {
+        eprintln!("no GPU adapter: skipped");
+        return;
+    };
+    let mut r = Renderer::new(&device);
+    let inner = Solid::new_cylinder(DVec3::new(0.0, 0.0, -8.0), 4.0, 16.0).unwrap().mesh().unwrap();
+    let outer = Solid::new_box(DVec3::splat(-10.0), DVec3::splat(20.0)).unwrap().mesh().unwrap();
+    r.set_mesh(&device, 1, 1, &[Part { id: 1, mesh: &inner, face_paint: &[] }]);
+    r.set_mesh(&device, 2, 1, &[Part { id: 2, mesh: &outer, face_paint: &[] }]);
+    let proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(0.8, SIZE[0] as f32 / SIZE[1] as f32, 1.0);
+    let red = Placement { tint: [1.0, 0.0, 0.0, 1.0], ..Placement::new(DMat4::IDENTITY) };
+    let shoot = |r: &mut Renderer, over: bool| {
+        let inner = Batch { over, ..Batch::new(1, vec![red]) };
+        let batches = [Batch::new(2, vec![Placement::new(DMat4::IDENTITY)]), inner];
+        let frame = Frame {
+            view: front_view(),
+            proj,
+            background: [1.0, 1.0, 1.0],
+            style: Style::default(),
+            batches: &batches,
+            highlights: &[],
+            lines: &[],
+            axis_lines: &[],
+            faint_lines: &[],
+            boxes: &[],
+            overlay: &[],
+            hidden_lines: &[],
+            fills: &[],
+            grid: None,
+            axes: false,
+            axes_frame: DMat4::IDENTITY,
+            pixels_per_point: 1.0,
+            model_per_point: 1.0,
+        };
+        draw(r, &device, &queue, SIZE, &frame)
+    };
+    let reds = |px: &[u8]| px.chunks(4).filter(|p| p[0] > 200 && p[1] < 60 && p[2] < 60).count();
+    let reddened = |px: &[u8]| px.chunks(4).filter(|p| p[0] as i32 > p[1] as i32 + 20 && p[0] as i32 > p[2] as i32 + 20).count();
+    let hidden = shoot(&mut r, false);
+    assert_eq!(reddened(&hidden), 0, "inside the box, hidden");
+    let over = shoot(&mut r, true);
+    save(&over, SIZE, "batch_over");
+    assert_eq!(reds(&over), 0, "no line");
+    assert!(reddened(&over) > 1000, "its faces over the box: {}", reddened(&over));
+}

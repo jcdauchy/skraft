@@ -953,6 +953,60 @@ fn navigator_hover_marks_in_view() {
     assert_eq!(marks(&e), [Mark::Hover]);
 }
 
+/// A body hovered in the navigator, its part closed (docs/render/look.md#marks): its faces
+/// see-through over everything, under a key of their own, in the colour of what it is; its 12
+/// edges in the hover's ink with the drawing tools' pen, plain where seen, dashed where hidden;
+/// not while its part is hidden.
+#[test]
+fn navigator_body_hover_draws_its_lines() {
+    let mut e = top_editor(Document::new());
+    let a = draw_box(&mut e, DVec3::ZERO, DVec3::new(100.0, 100.0, 0.0), "50");
+    let part = e.document().resolve(&EntityPath::root(a)).unwrap().component;
+    let body = e.document().part(part).unwrap().bodies[0].id;
+    let over = |e: &Editor| {
+        e.view().batches.into_iter().filter(|(k, _)| *k == crate::scene::HOVERED_BODY_KEY).map(|(_, p)| p.len()).sum::<usize>()
+    };
+    assert_eq!(over(&e), 0);
+    let hovered = Some((EntityPath::root(a), body, false));
+    assert!(e.set_navigator_body_hover(hovered.clone()));
+    assert!(!e.set_navigator_body_hover(hovered));
+    e.poll();
+    assert!(e.scene().definition_mesh(crate::scene::HOVERED_BODY_KEY).is_some(), "meshed");
+    let looks: Vec<(crate::Look, bool)> = e
+        .view()
+        .batches
+        .into_iter()
+        .filter(|(k, _)| *k == crate::scene::HOVERED_BODY_KEY)
+        .flat_map(|(_, p)| p)
+        .map(|p| (p.look, p.ghost))
+        .collect();
+    assert_eq!(looks, [(crate::Look::Blank, true)], "a blank's faces");
+    let hover = crate::draw::Color::Theme(crate::draw::ThemeColor::Hover);
+    // Over the edges they lie on, as the model's axes.
+    let hovered_lines = |e: &Editor| {
+        e.view()
+            .drawing
+            .lines
+            .iter()
+            .filter(|l| l.pen.color == hover && l.pen.hidden.is_some() && l.pen.layer == crate::draw::Layer::Lifted)
+            .count()
+    };
+    assert_eq!(hovered_lines(&e), 12, "its edges, x-ray");
+    // Its part hidden: not drawn.
+    e.set_hidden(&EntityPath::root(a), true);
+    assert_eq!(over(&e), 0);
+    e.set_hidden(&EntityPath::root(a), false);
+    assert_eq!(over(&e), 1);
+    // Its profile: its lines alone, no faces.
+    assert!(e.set_navigator_body_hover(Some((EntityPath::root(a), body, true))));
+    assert_eq!(over(&e), 0);
+    assert!(e.scene().definition_mesh(crate::scene::HOVERED_BODY_KEY).is_none());
+    assert!(hovered_lines(&e) >= 4, "its profile's outline");
+    assert!(e.set_navigator_body_hover(None));
+    assert_eq!(over(&e), 0);
+    assert_eq!(hovered_lines(&e), 0);
+}
+
 #[test]
 fn hidden_occurrences() {
     let mut e = top_editor(Document::new());

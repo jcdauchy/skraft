@@ -187,6 +187,10 @@ pub struct Editor {
     chosen_material: Option<library::ChosenMaterial>,
     /// The occurrence hovered in the navigator (drawn hovered in the view).
     navigator_hover: Option<EntityPath>,
+    /// The body hovered in the navigator, its part closed — the path of what holds it (its
+    /// part, a composition, a generator's source), its id, whether its profile is —: drawn over
+    /// what it lies in.
+    navigator_body: Option<(EntityPath, Id, bool)>,
     /// The occurrences of the parts list's row hovered (drawn hovered in the view).
     parts_hover: Vec<EntityPath>,
     /// The stretch the scene's preview mesh was made for, and the revisions handed out.
@@ -401,6 +405,7 @@ impl Editor {
             object_menu: None,
             tree_tap: false,
             navigator_hover: None,
+            navigator_body: None,
             parts_hover: Vec::new(),
             stretch_meshed: None,
             preview_revision: 0,
@@ -570,6 +575,40 @@ impl Editor {
         changed
     }
 
+    /// The body hovered in the navigator, its part closed (none: left) — the path of what holds
+    /// it, its id, whether its profile is —: drawn over what it lies in, its mesh asked of the
+    /// kernel when it has none; its profile, its lines alone (docs/render/look.md#marks). Did it
+    /// change (the view to draw again)?
+    pub fn set_navigator_body_hover(&mut self, hovered: Option<(EntityPath, Id, bool)>) -> bool {
+        if self.navigator_body == hovered {
+            return false;
+        }
+        self.navigator_body = hovered;
+        self.scene.set_hovered_body(self.navigator_body_now().filter(|h| h.profile.is_none()).map(|h| h.solid));
+        self.request_meshes();
+        true
+    }
+
+    /// The body hovered in the navigator, as the document holds it now.
+    pub(super) fn navigator_body_now(&self) -> Option<HoveredBody> {
+        let (path, body, profiled) = self.navigator_body.as_ref()?;
+        let (_, p, t) = self.document().resolve_container(path).ok()?;
+        let b = p.body(*body)?;
+        let linked = p.def_of(b).source.follows();
+        // Its look as its part open would give it (docs/model/opening-a-part.md).
+        let look = match b.sign {
+            Sign::Positive if linked => view::Look::LinkedBlank,
+            Sign::Positive => view::Look::Blank,
+            _ if p.is_failed(b.id) => view::Look::FailedTool,
+            Sign::Intersect => view::Look::Intersect,
+            Sign::Negative if linked => view::Look::LinkedTool,
+            Sign::Negative => view::Look::Tool,
+        };
+        let chain = path.occurrences.iter().copied().chain([path.entity]).collect();
+        let profile = if *profiled { Some(p.profile_of(b)?.clone()) } else { None };
+        Some(HoveredBody { solid: p.def_of(b).solid.clone(), transform: t * b.placement, chain, look, profile })
+    }
+
     /// The occurrences of the parts list's row hovered, from the root (none: left): drawn
     /// hovered in the view. Did they change (the view to draw again)?
     pub fn set_parts_hover(&mut self, paths: Vec<EntityPath>) -> bool {
@@ -632,6 +671,7 @@ impl Editor {
         self.scene.set_active(active, display.hide_rest_of_model);
         self.scene.set_xray(display.xray);
         self.update_node_raw();
+        self.scene.set_hovered_body(self.navigator_body_now().filter(|h| h.profile.is_none()).map(|h| h.solid));
         self.scene.sync(self.history.document());
         self.request_meshes();
     }
@@ -2497,4 +2537,17 @@ fn source_wire(solid: &skraft_model::kernel::Solid, s: &skraft_model::kernel::St
             points.into_iter().map(at).collect()
         })
         .collect()
+}
+
+/// The body hovered in the navigator, its part closed ([`Editor::set_navigator_body_hover`]).
+pub(super) struct HoveredBody {
+    pub(super) solid: Arc<Solid>,
+    /// Its axes to the world's.
+    pub(super) transform: DAffine3,
+    /// Its part's occurrence, root first.
+    pub(super) chain: Vec<Id>,
+    /// What it is: its fill's colour.
+    pub(super) look: view::Look,
+    /// Its profile, when that is what is hovered: its lines alone.
+    pub(super) profile: Option<skraft_model::BodyProfile>,
 }
