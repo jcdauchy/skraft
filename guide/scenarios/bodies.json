@@ -1,7 +1,8 @@
 {
   "summary": "A rail's two holes grouped into a composition, then one taken out of it (guide/fr/bodies.md).",
   "steps": [
-    { "call": "view.camera", "params": { "perspective": true, "eye": [900, -800, 700], "target": [260, 60, 0] } },
+    { "note": "Seen from above its middle: the holes' centres clicked on its top, not on an edge seen through it.",
+      "call": "view.camera", "params": { "perspective": true, "eye": [300, -500, 600], "target": [300, 40, 0] } },
     { "note": "A rail, 600 × 80, 20 thick.",
       "call": "tool.input", "params": { "inputs": [{ "tool": "cuboid" }, { "click": { "at": [0, 0, 0] } }, { "vcb": "600;80" }, { "vcb": "20" }, { "tool": "select" }] } },
     { "call": "app.wait", "params": { "idle": true } },
@@ -11,8 +12,8 @@
     { "call": "tool.input", "params": { "inputs": [{ "click": { "at": [550, 40, 20] } }, { "vcb": "8;-20" }, { "tool": "select" }] } },
     { "call": "app.wait", "params": { "idle": true } },
     { "call": "app.state", "expect": { "/open_part": 5 } },
-    { "note": "Its bodies in the navigator: the blank and the two holes.",
-      "call": "model.geometry", "params": { "volume": false }, "expect": { "/parts/0/bodies/1/id": 6, "/parts/0/bodies/2/id": 8 } },
+    { "note": "Its bodies in the navigator: the blank and the two holes, which cut it (2 × π × 8² × 20 taken away).",
+      "call": "model.geometry", "params": { "volume": true }, "expect": { "/parts/0/bodies/1/id": 6, "/parts/0/bodies/2/id": 8, "/parts/0/volume": 951957.5228068102 } },
     { "shot": "bodies-01-navigator", "around": "card:view.navigator" },
     { "note": "The two holes selected, then « Grouper ».",
       "call": "context.select", "params": { "ids": [6, 8] } },
