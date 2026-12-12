@@ -3376,7 +3376,7 @@ dependencies = [
 
 [[package]]
 name = "skraft"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "console_error_panic_hook",
  "dirs",
@@ -3431,7 +3431,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-control"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "base64 0.23.1",
  "dirs",
@@ -3448,7 +3448,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-guide"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "blake3",
  "glam",
@@ -3465,7 +3465,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-guide-site"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "pulldown-cmark",
  "skraft-i18n",
@@ -3473,14 +3473,14 @@ dependencies = [
 
 [[package]]
 name = "skraft-i18n"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "rust-i18n",
 ]
 
 [[package]]
 name = "skraft-import"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "glam",
  "skraft-kernel",
@@ -3489,7 +3489,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-kernel"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "clipper2-rust",
  "flate2",
@@ -3510,7 +3510,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-kernel-worker"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "js-sys",
  "skraft-kernel",
@@ -3520,7 +3520,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-mcp"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "dirs",
  "glam",
@@ -3533,7 +3533,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-model"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "base64 0.23.1",
  "blake3",
@@ -3559,7 +3559,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-packing-worker"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "rmp-serde",
  "serde",
@@ -3570,7 +3570,7 @@ dependencies = [
 
 [[package]]
 name = "skraft-render"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "bytemuck",
  "glam",
@@ -3582,14 +3582,14 @@ dependencies = [
 
 [[package]]
 name = "skraft-theme"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "skraft-tools"
-version = "0.0.14"
+version = "0.0.15"
 dependencies = [
  "glam",
  "image",

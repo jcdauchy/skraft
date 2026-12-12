@@ -7,6 +7,33 @@ What changes in Skraft from one release to the next, for its users. The format f
 An entry is written when a version is tagged (`/changelog` in Claude Code, from
 `scripts/changelog.sh`); the release workflow publishes it as the GitHub Release's text.
 
+## [0.0.15] - 2026-12-12
+
+### Added
+- **Slice**: cuts parts into slabs by parallel planes, at a distance, in a number of pieces or by a list of spacings; the slabs follow the part when it changes. **Reuse Parts**, on by default, makes the slabs of the same shape one part.
+- **Trim**: cuts parts by a plane and keeps the side you choose; it follows the part when it changes, like Slice.
+- **Panel**: lines the faces of a part with panels of a thickness, with flat joints or miters between them; panels follow curved faces and rounds, and the part when it changes. It is offered among the quick tools after a part is made.
+- A part made by Slice, Trim or Panel opens its tool again from a double-click or its object menu, and **Edit the source part** reaches the part it was made from, the parts made hidden meanwhile. Made unique with **This One**, a part made stays linked to its source.
+- **Print** for drawings, the cutting diagram and the parts list, through the system's print dialog; the cutting diagram and the parts list can also be written as a PDF.
+- Searches find a command by its shortcut, and each workspace is a command, so it can take a shortcut of its own, shown in the workspace switcher's menu.
+- Hovering a body's row in the navigator while its part is closed shows that body in the view, see-through, its edges plain where seen and dashed where hidden.
+- In an open part, the body being drawn is filled as it will be: red for a machining, the part's material for a blank.
+- **Prism**: a corner dropped on its neighbour merges into it, and Delete over a bent side's diamond makes it straight.
+
+### Changed
+- **Draft** is now **Taper**. Older files open as before, but a file saved by this version no longer opens in 0.0.14; shortcuts and pins set for Draft are kept.
+- **Taper**: the fixed face and its pull show in magenta, and letting go of all the faces of a taper removes it.
+- The navigator marks the path of the module or part you are in with a bar on the left, and leaving a level selects nothing. Esc leaves the open level at every level.
+- Drawing navigator: a click enters down to the element clicked, the document row's + adds a presentation, and inactive presentations are dimmed.
+- The ribbon lights the tab, or the group label, holding a running tool that is out of sight.
+- Messages stay above an open dialog box.
+- The **Reshape** group pins fewer tools by default, **Reorient** before **Stretch**; the others are in its menu.
+- **Prism**: a corner folded back on itself has a message of its own, apart from sides crossing.
+
+### Fixed
+- Setting a shortcut with a modifier, such as Shift+D or Cmd+D, no longer stores the modifier alone.
+- Drawings: lines drawn with the x-ray pen no longer show dashed here and there along the edges they lie on.
+
 ## [0.0.14] - 2026-12-09
 
 ### Added
