@@ -1255,7 +1255,7 @@ impl Viewport {
             boxes: &mut boxes,
             fills: &mut fills,
         };
-        out.push(&view.drawing, |c| theme_color(theme, c));
+        out.push(&view.drawing, background, |c| theme_color(theme, c));
         // The section's cut lines, bold in the edges' ink (docs/render/look.md): a highlighted part's in
         // its mark's edge colour, a faded part's faded. A mark with no edge colour (hovered) leaves
         // them as drawn under it, as its edges.
@@ -1799,8 +1799,9 @@ struct Translated<'a> {
 
 impl Translated<'_> {
     /// `drawing`'s lines, boxes and fills, each to the list of its layer; `color` resolves the
-    /// theme's colours. (Its grips, marks and lengths are drawn by the app over the view.)
-    fn push(self, drawing: &draw::Drawing, color: impl Fn(draw::Color) -> Rgba) {
+    /// theme's colours, `background` the view's (a lifted line not blended is mixed with it, as a
+    /// scene line). (Its grips, marks and lengths are drawn by the app over the view.)
+    fn push(self, drawing: &draw::Drawing, background: [f32; 3], color: impl Fn(draw::Color) -> Rgba) {
         let dash = |stipple: draw::Stipple, lay: draw::Lay, phase: f64| {
             let lay = match lay {
                 draw::Lay::Model => render::Lay::Model(phase),
@@ -1814,11 +1815,18 @@ impl Translated<'_> {
             let line = render::Line { a: l.a, b: l.b, color: color(p.color), dash: dash(p.stipple, p.lay, l.phase), width: p.width };
             match (p.layer, p.blended) {
                 (draw::Layer::Over, _) => self.overlay.push(line),
-                (draw::Layer::Axis, _) => self.axis_lines.push(line),
+                (draw::Layer::Lifted, true) => self.axis_lines.push(line),
+                // Drawn blended in its pass: mixed with the background first, opaque.
+                (draw::Layer::Lifted, false) => {
+                    let [r, g, b, a] = line.color;
+                    let mix = |bg: f32, c: f32| bg + (c - bg) * a;
+                    let color = [mix(background[0], r), mix(background[1], g), mix(background[2], b), 1.0];
+                    self.axis_lines.push(render::Line { color, ..line })
+                }
                 (draw::Layer::Scene, true) => self.faint_lines.push(line),
                 (draw::Layer::Scene, false) => self.lines.push(line),
             }
-            if let (draw::Layer::Scene, Some(h)) = (p.layer, p.hidden) {
+            if let (draw::Layer::Scene | draw::Layer::Lifted, Some(h)) = (p.layer, p.hidden) {
                 let [r, g, b, a] = h.color.map_or(line.color, &color);
                 // Its dashes those of the part seen when they are the same (anchored on the
                 // whole segment: they run on through what hides them).
