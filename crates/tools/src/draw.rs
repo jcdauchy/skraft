@@ -108,9 +108,11 @@ pub enum Layer {
     Scene,
     /// Over everything (Kuix's `on_top`).
     Over,
-    /// The model's axes: in the scene, hidden behind faces, over the edges they lie on and blended
-    /// at their alpha (docs/render/display.md#depth-of-lines).
-    Axis,
+    /// In the scene, hidden behind faces, a hair nearer: over the edges it lies on — the model's
+    /// axes, the lines drawn [`Pen::x_ray`] —, no depth written; blended at its alpha when
+    /// [`Pen::blended`], else mixed with the background as a scene line
+    /// (docs/render/display.md#depth-of-lines).
+    Lifted,
 }
 
 /// How the part of a line in the scene hidden behind faces is drawn again (Kuix's
@@ -235,9 +237,9 @@ impl Pen {
         Pen { blended: true, ..self }
     }
 
-    /// One of the model's axes ([`Layer::Axis`]).
-    pub fn axis(self) -> Self {
-        Pen { layer: Layer::Axis, ..self }
+    /// Over the edges it lies on, hidden behind faces ([`Layer::Lifted`]).
+    pub fn lifted(self) -> Self {
+        Pen { layer: Layer::Lifted, ..self }
     }
 
     /// Its hidden part drawn again in `hidden`.
@@ -246,9 +248,9 @@ impl Pen {
     }
 
     /// Plain where seen, translucent long dashes where hidden (a move's line, the tape
-    /// measure's).
+    /// measure's, a shape drawn), over the edges it lies on (docs/render/drawer.md#dimensions).
     pub fn x_ray(self) -> Self {
-        self.hidden(Hidden::default())
+        self.hidden(Hidden::default()).lifted()
     }
 
     /// A dimension's line (a measure, the lines that lead to it, a radius): long dashes
@@ -911,6 +913,16 @@ fn arc_points(center: DVec3, normal: DVec3, from: DVec3, angle: f64, step: f64) 
 mod tests {
     use super::*;
     use crate::camera::Camera;
+
+    /// An x-ray line (a shape drawn, a measure) lies a hair nearer, over the edges it lies on,
+    /// its hidden part dashed (docs/render/display.md#depth-of-lines).
+    #[test]
+    fn x_ray_lines_are_lifted() {
+        for pen in [Pen::new([1.0; 4]).x_ray(), Pen::dimension([1.0; 4])] {
+            assert_eq!(pen.layer, Layer::Lifted);
+            assert!(pen.hidden.is_some());
+        }
+    }
 
     fn drawn(f: impl FnOnce(&mut Drawer<'_>)) -> Drawing {
         let camera = Camera::default();

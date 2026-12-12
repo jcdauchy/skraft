@@ -259,11 +259,15 @@ Decision record: [Dashes laid on the segment](../decisions/0032-dashes-laid-on-t
     screen), else its depth would be stretched over the segment and its nearer end would sink
     into the face beside it. Not for a segment under 4 half widths on screen: seen end on, its
     tip would rise through what hides it.
-  - The **model's axes** have their own pass, after the edges and the tools' lines: tested
-    against the depth a hair nearer (`AXIS_LIFT`, 10⁻⁵ of the depth), so an axis always wins over
-    an edge it lies on and stays hidden behind any face in front of it; blended at its alpha, no
-    depth written, so a negative half takes the colour of what it covers. Cut where its depth
-    doubles (`push_axis`): one quad from next to the eye to far away would round its far part
+  - The **lifted lines** — the model's axes, the lines drawn `x_ray` (a shape drawn, a move's
+    line, a measure, a dimension, the body hovered in the navigator) — have their own pass, after
+    the edges and the tools' lines: tested against the depth a hair nearer (`AXIS_LIFT`, 10⁻⁵ of
+    the depth), so such a line always wins over an edge it lies on and stays hidden behind any
+    face in front of it; no depth written. Blended at its alpha when its pen is (an axis: a
+    negative half takes the colour of what it covers), else mixed with the background first, as
+    a scene line is. **Why**: at the same depth as an edge, a line lying on it lost to it here
+    and there, and its hidden part showed in dashes along it.
+    An axis is cut where its depth doubles (`push_axis`): one quad from next to the eye to far away would round its far part
     by more than the lift.
   - An **edge whose two faces turn away** is not drawn: its closed solid hides it, however close
     behind its faces (drawn for a ghost, seen through) — a small part's far edges.
