@@ -20,10 +20,10 @@ use serde::{Deserialize, Serialize};
 use skraft_i18n::t;
 use solidcore_record::brep::Brep as Record;
 
-#[cfg(feature = "engine")]
 mod congruent;
 #[cfg(feature = "engine")]
 pub mod drawing;
+#[cfg(feature = "engine")]
 mod engine;
 mod export;
 mod imprint;
