@@ -13,7 +13,10 @@ crate's inside), its tests through the public API in its `tests/` folder, one bi
 ## Running them
 
 - **While working**: the tests of the topic only, by name — `cargo nextest run --workspace
-  stretch` (always `--workspace`: `-p` rebuilds SolidCore, [Crates](README.md)).
+  stretch` (always `--workspace`: `-p` rebuilds SolidCore, [Crates](README.md)). When they
+  are in an integration binary (`crates/model/tests`, `crates/kernel/tests`), name it too —
+  `cargo nextest run --workspace --test model stretch`: only that binary is built, not every
+  crate above the one changed. Unit tests have no such selector short of `-p`: the name alone.
 - **Before a merge**: `scripts/check.sh`, once, on the tree that lands on `main` — the
   branch's when `main` has not moved since the branch left it (the script says when it has),
   else the merge's, before pushing. It runs what the diff from the branch's base calls for:
@@ -53,6 +56,13 @@ would save seconds of the 12, the build being due anyway: not worth a missed tes
 **Why** nextest: on 2026-11-30, 1150 tests ran in 54 s under `cargo test` (31 binaries in
 turn, doctests compiled for none), in 14 s under nextest. The build after a change is the rest
 (12 to 16 s), the whole tree's when the cache is cold (`main` moved: 1 to 2.5 min).
+
+**Why** `--test` while working: a name filter runs fewer tests, but every test binary is built
+first, and the build is the time. Measured on 2026-12-12, warm, after touching
+`crates/model/src/lib.rs`: the filter alone 27 to 29 s (model, tools, the app's lib, control,
+guide, mcp built again), `--test model` 6 s (model only); `--lib`, every library's unit tests,
+saves 2 to 5 s only, every crate above the change being built all the same. `--workspace
+--test` keeps the features unified as usual: the dependencies are not built again.
 
 **Why** inventories besides the tests: counting what tests name says little here — nearly every
 operation and protocol method is already named in some test. What holds is a list of what
