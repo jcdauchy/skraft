@@ -96,9 +96,12 @@ case "$scope" in
     if [ "$scope" = "release" ]; then
       step "the suite, translations held" env SKRAFT_GUIDE_STRICT=1 cargo nextest run --workspace
       # The tag publishes the web too: its crates, those scripts/build-web.sh packages, must
-      # compile for wasm, which no other check builds (code gated on the target).
-      step "the web's crates, wasm" cargo check --lib --target wasm32-unknown-unknown \
-        -p skraft -p skraft-kernel-worker -p skraft-packing-worker
+      # compile for wasm, which no other check builds (code gated on the target). One at a
+      # time, as that script builds them: together, cargo would unify their features and the
+      # web UI would get the kernel worker's engine.
+      for web_crate in skraft skraft-kernel-worker skraft-packing-worker; do
+        step "$web_crate, wasm" cargo check --lib --target wasm32-unknown-unknown -p "$web_crate"
+      done
     else
       step "the suite" cargo nextest run --workspace
     fi ;;
