@@ -565,7 +565,7 @@ pub enum Action {
     HoverNavigator(Option<EntityPath>),
     /// The body hovered in the navigator, its part closed, if any: the path of what holds it
     /// (its part, a composition, a generator's source), its id, whether its « Profil » row is
-    /// (docs/render/look.md#marks).
+    /// (docs/render/look.md#a-body-hovered-in-the-navigator).
     HoverNavigatorBody(Option<(EntityPath, Id, bool)>),
     /// The occurrences of the parts list's row hovered, if any (docs/ui/parts-list.md).
     HoverParts(Vec<EntityPath>),

@@ -173,7 +173,7 @@ pub fn preview_key(i: usize) -> Id {
 pub const BODY_GHOST_KEY: Id = Id(PREVIEW_KEY.0 | (1 << 59));
 
 /// The key of the mesh of the body hovered in the navigator, its part closed: its lines drawn
-/// over everything (docs/render/look.md#marks).
+/// over everything (docs/render/look.md#a-body-hovered-in-the-navigator).
 pub const HOVERED_BODY_KEY: Id = Id(1 << 58);
 
 /// What a piece of geometry of the scene is, for inferences: an occurrence's shape, or — an

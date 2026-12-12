@@ -110,7 +110,7 @@ pub struct Batch {
     pub faces_only: bool,
     /// Its faces alone, see-through as a ghost's, over everything (no depth test): a body
     /// hovered in the navigator, its part closed, whose lines the editor draws
-    /// (docs/render/look.md#marks).
+    /// (docs/render/look.md#a-body-hovered-in-the-navigator).
     pub over: bool,
 }
 

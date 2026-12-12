@@ -72,6 +72,10 @@ On a phone's screen the window takes the compact arrangement instead: [Touch scr
   « Effacer ». Separators set these groups apart. Opening it changes nothing; its row stays
   highlighted while it is open. Its commands act on the whole selection when the row is in it,
   else on the row alone, chosen as a click would.
+- **A body row hovered while its part is closed** (a body, a composition, a node, its
+  « Profil ») draws what it computes in the view, through its part
+  ([A body hovered in the navigator](../render/look.md#a-body-hovered-in-the-navigator)); its
+  part open, it marks its body as the view's hover does.
 - **The navigator** (« Navigateur », `PanelId::Navigator`; `outliner` read in layouts saved
   before) shows the workspace's tree: the model's here, the drawing's on a sheet. Its rows span the whole list
   (`tree_row`): the hover and the selection fill the line edge to edge, indent and buttons

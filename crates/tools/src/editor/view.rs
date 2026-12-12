@@ -700,7 +700,7 @@ impl Editor {
         // the hover's ink, plain where seen and dashed where hidden — as the shape a drawing tool
         // draws —, over the edges they lie on as the model's axes are; once meshed for the solid
         // it has now. Its profile hovered: that profile's lines alone. Neither when its part is
-        // hidden, unless the hidden are shown (docs/render/look.md#marks).
+        // hidden, unless the hidden are shown (docs/render/look.md#a-body-hovered-in-the-navigator).
         let hovered = self.navigator_body_now().filter(|h| {
             let active = self.context.iter().copied().chain(self.open_part).collect::<Vec<Id>>();
             show_hidden || !crate::scene::is_chain_hidden(doc, &h.chain, &active)

@@ -577,7 +577,7 @@ impl Editor {
 
     /// The body hovered in the navigator, its part closed (none: left) — the path of what holds
     /// it, its id, whether its profile is —: drawn over what it lies in, its mesh asked of the
-    /// kernel when it has none; its profile, its lines alone (docs/render/look.md#marks). Did it
+    /// kernel when it has none; its profile, its lines alone (docs/render/look.md#a-body-hovered-in-the-navigator). Did it
     /// change (the view to draw again)?
     pub fn set_navigator_body_hover(&mut self, hovered: Option<(EntityPath, Id, bool)>) -> bool {
         if self.navigator_body == hovered {

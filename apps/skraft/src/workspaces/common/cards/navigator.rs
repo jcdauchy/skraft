@@ -379,7 +379,7 @@ pub fn navigator(
     paint_drag_ghost(ui.ctx());
     actions.push(Action::HoverNavigator(over));
     // Its part open: hovered as in the view; closed, what it makes drawn over everything — a
-    // composition's or a node's result (docs/render/look.md#marks).
+    // composition's or a node's result (docs/render/look.md#a-body-hovered-in-the-navigator).
     let (open, closed) = match over_body {
         Some((_, id, true, false)) => (Some(id), None),
         Some((_, _, true, true)) | None => (None, None),

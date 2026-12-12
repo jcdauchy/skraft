@@ -953,7 +953,7 @@ fn navigator_hover_marks_in_view() {
     assert_eq!(marks(&e), [Mark::Hover]);
 }
 
-/// A body hovered in the navigator, its part closed (docs/render/look.md#marks): its faces
+/// A body hovered in the navigator, its part closed (docs/render/look.md#a-body-hovered-in-the-navigator): its faces
 /// see-through over everything, under a key of their own, in the colour of what it is; its 12
 /// edges in the hover's ink with the drawing tools' pen, plain where seen, dashed where hidden;
 /// not while its part is hidden.
