@@ -671,6 +671,13 @@ fn occurrence_row(
         *over = Some(path.clone());
     }
     crate::kit::handles::publish(|| format!("navigator:occurrence:{}", o.id.0), response.rect);
+    // Its fold toggle, one indent wide after its indents (`tree_line`): a scenario unfolds it.
+    if row.fold.is_some() {
+        let indent = ui.spacing().indent;
+        let left = response.rect.left() + indent * path.occurrences.len() as f32;
+        let fold = egui::Rect::from_x_y_ranges(left..=left + indent, response.rect.y_range());
+        crate::kit::handles::publish(|| format!("navigator:fold:{}", o.id.0), fold);
+    }
     // Bodies dragged onto their part's row: to its root (decision 0044).
     // Dragged (decision 0044): the selected occurrences of its module with it when it
     // is selected. Dropped on: a part takes bodies or parts in, at its root; a module
