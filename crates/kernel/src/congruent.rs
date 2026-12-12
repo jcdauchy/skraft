@@ -6,6 +6,10 @@
 //! by their polyhedra ([`crate::paneling`]). Conservative: what it cannot tell apart surely is
 //! not equal (a solid without vertex nor circle, symmetric about every axis through its centre:
 //! a sphere).
+//!
+//! Without the engine (the web UI) only what panels share is used: a solid's volume needs the
+//! kernel.
+#![cfg_attr(not(feature = "engine"), allow(dead_code))]
 
 use glam::{DAffine3, DMat3, DVec3};
 use solidcore_record::brep::{Curve, Surface};
@@ -177,6 +181,7 @@ fn edges_superpose(onto: &[Edge], from: &[Edge], t: &DAffine3) -> bool {
     })
 }
 
+#[cfg(feature = "engine")]
 impl Solid {
     /// The proper motion (a rotation and a translation, no mirror) taking `self` onto `other`
     /// — of those that do, the nearest to a translation —, none when they are not equal: their
