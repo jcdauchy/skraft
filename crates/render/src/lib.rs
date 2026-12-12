@@ -2073,6 +2073,22 @@ impl Renderer {
                 }
             }
         }
+        // The faces of the batches drawn over, over everything drawn so far — under the lines
+        // drawn next, which they would wash out.
+        if let Some(inst) = &self.instances.buffer
+            && frame.batches.iter().any(|b| b.over)
+        {
+            pass.set_vertex_buffer(1, inst.slice(..));
+            pass.set_pipeline(&self.faces.faces_over);
+            for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| b.over) {
+                let Some(m) = self.meshes.get(&b.key) else { continue };
+                if let (Some(v), Some(i)) = (&m.vertices, &m.indices) {
+                    pass.set_vertex_buffer(0, v.slice(..));
+                    pass.set_index_buffer(i.slice(..), wgpu::IndexFormat::Uint32);
+                    pass.draw_indexed(0..m.index_count, 0, r.clone());
+                }
+            }
+        }
         // Faint edges and silhouettes, over the ghosts' faces.
         if let Some(inst) = &self.instances.buffer
             && style.edges
@@ -2153,22 +2169,7 @@ impl Renderer {
             pass.set_pipeline(&self.hidden);
             pass.draw(faint..hidden, 0..1);
         }
-        // Then over everything: the faces of the batches drawn over, the boxes' fronts, the
-        // fills, the overlay's lines.
-        if let Some(inst) = &self.instances.buffer
-            && frame.batches.iter().any(|b| b.over)
-        {
-            pass.set_vertex_buffer(1, inst.slice(..));
-            pass.set_pipeline(&self.faces.faces_over);
-            for (b, r) in frame.batches.iter().zip(&batch_ranges).filter(|(b, _)| b.over) {
-                let Some(m) = self.meshes.get(&b.key) else { continue };
-                if let (Some(v), Some(i)) = (&m.vertices, &m.indices) {
-                    pass.set_vertex_buffer(0, v.slice(..));
-                    pass.set_index_buffer(i.slice(..), wgpu::IndexFormat::Uint32);
-                    pass.draw_indexed(0..m.index_count, 0, r.clone());
-                }
-            }
-        }
+        // Then over everything: the boxes' fronts, the fills, the overlay's lines.
         if let Some(bb) = &self.box_instances.buffer
             && fronts
         {
