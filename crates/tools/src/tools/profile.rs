@@ -25,8 +25,9 @@
 //!   bisector, just inside; dragged, it rounds the corner (typed: the radius). A rounded corner's
 //!   grip sits at its arc's middle, always shown; brought back onto the corner (10 px) it makes
 //!   it sharp again, as Delete over it does. A radius too big for the sides is kept, made
-//!   smaller ([`profile::fillet_effective`]) and drawn so. Shift held, or a double-click, takes
-//!   the last radius set (in any profile of the document).
+//!   smaller ([`profile::fillet_effective`]) and drawn so. Dragged, it snaps within 10 px to the
+//!   radius meeting a neighbour's fillet, tangent ([`profile::fillet_meet`]). Shift held, or a
+//!   double-click, takes the last radius set (in any profile of the document).
 //! - A side's middle (a diamond; a straight side's shows under the cursor) sets its bulge (the
 //!   arc through the cursor), snapping to the half circle and to straight within 10 px. Its
 //!   measure is drawn dashed: the chord and the sagitta, or the radius from the centre. The
@@ -53,7 +54,7 @@ use skraft_i18n::t;
 use skraft_model::kernel::profile::{self, Corner, Side};
 use skraft_model::{BodyProfile, EntityPath, Id, Operation};
 
-use super::{Bend, Command, Cx, INK, Key, MAGENTA, PICK, PointShape, Preview, Tool, ToolInput, ToolKind, WHITE, copy_key};
+use super::{Bend, Command, Cx, INK, Key, MAGENTA, PICK, PointMarker, PointShape, Preview, Tool, ToolInput, ToolKind, WHITE, copy_key};
 use crate::draw::{Drawer, Drawing, Pen};
 use crate::infer::Inference;
 use crate::vcb::{PointRef, Vcb, VcbKind, VcbValue};
@@ -156,6 +157,28 @@ fn base_z(b: &BodyProfile) -> f64 {
 /// Is the fillet of the corner `i` made (a radius, on a corner a fillet rounds)?
 fn rounded_at(b: &BodyProfile, i: usize) -> bool {
     b.profile[i].fillet > 0.0 && profile::fillet_effective(&b.profile, i).is_some()
+}
+
+/// The radius `r` dragged on the fillet of the corner `i` of `p`, snapped to the one meeting a
+/// neighbour's fillet (`profile::fillet_meet`) when their arcs' middles are `near` each other
+/// on screen (within [`SNAP_PX`]): past it the two would share their side, both made smaller.
+/// The grip's place, not the cursor's, which lies off it next to an arc (the cursor is read
+/// along the corner's bisector).
+pub(crate) fn fillet_snapped(p: &[Corner], i: usize, r: f64, near: impl Fn(DVec2, DVec2) -> bool) -> f64 {
+    let Some(at) = profile::fillet_middle(p, i, r) else { return r };
+    profile::fillet_meet(p, i).map(|(m, _)| m).filter(|&m| profile::fillet_middle(p, i, m).is_some_and(|w| near(at, w))).unwrap_or(r)
+}
+
+/// Where the fillet of the corner `i` of `p` meets a neighbour's, tangent, when it does
+/// ([`fillet_snapped`]): marked as an endpoint is (docs/tools/inferences.md).
+pub(crate) fn fillet_met(p: &[Corner], i: usize) -> Option<DVec2> {
+    let (m, touch) = profile::fillet_meet(p, i)?;
+    (p[i].fillet > 0.0 && (p[i].fillet - m).abs() <= 1e-9 * m.max(1.0)).then_some(touch)
+}
+
+/// The colour of an endpoint's marker, the point where two fillets meet taking it.
+pub(crate) fn endpoint_ink() -> [f32; 4] {
+    skraft_theme::Theme::default().endpoint
 }
 
 /// Is the fillet of the corner `i` made smaller than its radius (its sides too short, an arc
@@ -557,7 +580,9 @@ impl ProfileTool {
                     0.0
                 } else {
                     let d = (q - corner).dot(profile::fillet_bisector(p, i)?);
-                    profile::fillet_through(p, i, d)?
+                    let screen = |m: DVec2| cx.camera.project(cx.to_world(m.extend(z)), cx.size);
+                    let near = |a: DVec2, b: DVec2| screen(a).zip(screen(b)).is_some_and(|(a, b)| a.distance(b) <= SNAP_PX);
+                    fillet_snapped(p, i, profile::fillet_through(p, i, d)?, near)
                 };
                 let mut b = base.clone();
                 b.profile[i].fillet = if r < MIN { 0.0 } else { r };
@@ -813,9 +838,14 @@ impl ProfileTool {
             d.grip(at, radius, Some(if hot { PICK } else { WHITE }), Some(stroke), shape);
         }
         self.lengths(cx, d, &b, inset);
+        // A fillet held where it meets a neighbour's: the point they touch at, marked.
+        if let Some(touch) = grip.and_then(|g| if let Grip::Fillet(i) = g { fillet_met(&b.profile, i) } else { None }) {
+            d.marker(touch.extend(z), PointMarker::Point(endpoint_ink()));
+        }
         let tip = match &self.state {
             State::Moving { grip: Grip::Corner(i), now, .. } if merged(now, *i).is_some() => Some(t!("tool.profile.merged")),
             State::Moving { grip: Grip::Corner(_), .. } if self.keep => Some(t!("tool.profile.kept")),
+            State::Moving { grip: Grip::Fillet(i), now, .. } if fillet_met(&now.profile, *i).is_some() => Some(t!("tool.profile.met")),
             _ => None,
         };
         Preview { drawing, inference: self.snap.clone(), tip, hide_selection: true, ..Default::default() }

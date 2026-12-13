@@ -1805,6 +1805,8 @@ tool:
     kept: "Sides kept"
     # A corner dropped on a neighbour merges into it (docs/tools/prism.md).
     merged: "Merge the corners"
+    # A fillet dragged to where it meets a neighbour's fillet, tangent (docs/tools/prism.md).
+    met: "Tangent to the next fillet"
   stretch:
     name: "Stretch"
     hint:

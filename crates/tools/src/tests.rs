@@ -4823,6 +4823,36 @@ fn prism_rounds_a_corner_next_to_a_side_it_bent() {
 }
 
 #[test]
+fn prism_round_grip_snaps_where_it_meets_a_neighbour() {
+    use skraft_model::kernel::profile;
+    // Issue #45, while drawing: (600, 300) rounded R100, then (600, 0) dragged up to it.
+    let mut e = top_editor(Document::new());
+    e.set_tool(ToolKind::Prism);
+    corners(&mut e, &[(0.0, 0.0), (600.0, 0.0), (600.0, 300.0), (0.0, 300.0)]);
+    let round = draw_grip(&mut e, DVec3::new(570.0, 270.0, 0.0), PointShape::Round);
+    click(&mut e, round);
+    e.input(ToolInput::Vcb("100".into()));
+    let corner = DVec3::new(600.0, 0.0, 0.0);
+    let round = draw_grip(&mut e, DVec3::new(570.0, 30.0, 0.0), PointShape::Round);
+    click(&mut e, round);
+    let at = |r: f64| corner + DVec3::new(-1.0, 1.0, 0.0).normalize() * r * (2f64.sqrt() - 1.0);
+    e.input(ToolInput::Hover { px: px(&e, at(198.0)) });
+    assert!(e.preview().tip.is_some_and(|t| t.contains("congé voisin")), "{:?}", e.preview().tip);
+    assert!(
+        e.preview().drawing.markers.iter().any(|m| (m.at - DVec3::new(600.0, 200.0, 0.0)).length() < 1e-6),
+        "the point they touch at: {:?}",
+        e.preview().drawing.markers
+    );
+    click(&mut e, at(198.0));
+    key(&mut e, Key::Enter);
+    e.input(ToolInput::Vcb("18".into()));
+    let b = blank_profile(&e, drawn(&e));
+    let k = |x: f64, y: f64| b.profile.iter().position(|c| c.p.distance(glam::DVec2::new(x, y)) < 1e-3).unwrap();
+    assert!((b.profile[k(600.0, 0.0)].fillet - 200.0).abs() < 1e-6, "{b:?}");
+    assert!((profile::fillet_effective(&b.profile, k(600.0, 300.0)).unwrap() - 100.0).abs() < 1e-6, "not pushed");
+}
+
+#[test]
 fn prism_ogee_drawn_as_a_zigzag_rounded_by_its_grips_is_tangent() {
     use skraft_model::kernel::profile;
     let mut e = top_editor(Document::new());
@@ -5214,6 +5244,75 @@ fn profile_fillet_grip_rounds_a_corner_and_makes_it_sharp_again() {
     e.input(ToolInput::Hover { px: px(&e, m) });
     key(&mut e, Key::Delete);
     assert_eq!(blank_profile(&e, id).profile[2].fillet, 0.0);
+}
+
+#[test]
+fn profile_fillet_grip_snaps_where_it_meets_a_neighbour() {
+    use skraft_model::kernel::profile;
+    // Issue #45: the corner (600, 300) rounded R100, the corner (600, 0) below dragged up to
+    // it: it snaps to R200, the side between them used up, neither made smaller.
+    let (mut e, id) = board_profile_editor();
+    e.input(ToolInput::Hover { px: px(&e, DVec3::new(600.0, 300.0, 18.0)) });
+    let grip = e.overlay_points().into_iter().find(|p| p.radius == 4.0 && p.shape == PointShape::Round).unwrap().at;
+    click(&mut e, grip);
+    e.input(ToolInput::Vcb("100".into()));
+    let corner = DVec3::new(600.0, 0.0, 18.0);
+    e.input(ToolInput::Hover { px: px(&e, corner) });
+    let grip = e.overlay_points().into_iter().find(|p| p.radius == 4.0 && p.shape == PointShape::Round && p.at.y < 150.0).unwrap().at;
+    click(&mut e, grip);
+    // The bisector inwards; the middle of an R`r` fillet lies r(√2 − 1) along it.
+    let inwards = DVec3::new(-1.0, 1.0, 0.0).normalize();
+    let at = |r: f64| corner + inwards * r * (2f64.sqrt() - 1.0);
+    // Near it (a little short): snapped, said.
+    e.input(ToolInput::Hover { px: px(&e, at(198.0)) });
+    assert!(e.preview().tip.is_some_and(|t| t.contains("congé voisin")), "{:?}", e.preview().tip);
+    // The point they touch at marked, as an endpoint: 100 down the side from (600, 300).
+    let touch = |e: &Editor| e.preview().drawing.markers.iter().any(|m| (m.at.truncate() - glam::DVec2::new(600.0, 200.0)).length() < 1e-6);
+    assert!(touch(&e), "{:?}", e.preview().drawing.markers);
+    // Far from it (some 20 px): the radius through the cursor, no tip.
+    e.input(ToolInput::Hover { px: px(&e, at(40.0)) });
+    assert!(e.preview().tip.is_none(), "{:?}", e.preview().tip);
+    assert!(!touch(&e));
+    click(&mut e, at(198.0));
+    let b = blank_profile(&e, id);
+    assert!((b.profile[1].fillet - 200.0).abs() < 1e-6, "{b:?}");
+    assert!((profile::fillet_effective(&b.profile, 2).unwrap() - 100.0).abs() < 1e-6, "not pushed");
+}
+
+#[test]
+fn profile_fillet_grip_snaps_by_its_place_next_to_a_bent_side() {
+    use skraft_model::kernel::profile;
+    // The side from (600, 0) to (600, 300) bent 40 outwards, (600, 300) rounded R60: next to
+    // the arc the fillet's middle lies off the bisector the cursor is read along. The cursor
+    // where the grip of the radius meeting it would be read, its grip then on that one: snapped.
+    let (mut e, id) = board_profile_editor();
+    e.input(ToolInput::Hover { px: px(&e, DVec3::new(600.0, 150.0, 18.0)) });
+    let diamond = e.overlay_points().into_iter().find(|p| p.shape == PointShape::Diamond).unwrap().at;
+    click(&mut e, diamond);
+    e.input(ToolInput::Vcb("40".into()));
+    let p = blank_profile(&e, id).profile;
+    assert!(p[1].bulge != 0.0, "{p:?}");
+    e.input(ToolInput::Hover { px: px(&e, DVec3::new(600.0, 300.0, 18.0)) });
+    let grip = e.overlay_points().into_iter().find(|g| g.radius == 4.0 && g.shape == PointShape::Round).unwrap().at;
+    click(&mut e, grip);
+    e.input(ToolInput::Vcb("60".into()));
+    let p = blank_profile(&e, id).profile;
+    let (m, _) = profile::fillet_meet(&p, 1).expect("a radius meeting it");
+    let bisector = profile::fillet_bisector(&p, 1).unwrap();
+    let on_axis = |r: f64| p[1].p + bisector * (profile::fillet_middle(&p, 1, r).unwrap() - p[1].p).dot(bisector);
+    let corner = DVec3::new(600.0, 0.0, 18.0);
+    e.input(ToolInput::Hover { px: px(&e, corner) });
+    let grip = e.overlay_points().into_iter().find(|g| g.radius == 4.0 && g.shape == PointShape::Round && g.at.y < 150.0).unwrap().at;
+    click(&mut e, grip);
+    let cursor = on_axis(m * 0.99).extend(18.0);
+    let gap = px(&e, cursor).distance(px(&e, profile::fillet_middle(&p, 1, m).unwrap().extend(18.0)));
+    assert!(gap > 10.0, "the cursor itself out of reach: {gap} px");
+    e.input(ToolInput::Hover { px: px(&e, cursor) });
+    assert!(e.preview().tip.is_some_and(|t| t.contains("congé voisin")), "{:?}", e.preview().tip);
+    click(&mut e, cursor);
+    let b = blank_profile(&e, id);
+    assert!((b.profile[1].fillet - m).abs() < 1e-6, "{b:?}");
+    assert!((profile::fillet_effective(&b.profile, 2).unwrap() - 60.0).abs() < 1e-6, "not pushed");
 }
 
 #[test]
