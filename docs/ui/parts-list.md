@@ -82,8 +82,9 @@ placed, in which material, of which size, how many.
   scrolls sideways on its own; on a phone or under a finger the whole list does, as wide as its
   widest block, the summary included ([Touch screens](touch.md#lists)).
 - **The summary first** (« Récapitulatif »), ruled as the blocks, without a band, its title row dark
-  (`BlockLook::Strong`: the theme's dark, the title bar's, as OpenCutList's dark summary): a row
-  per group (« Matériau / Dimensions »), its marks — its material's type's icon
+  (`BlockLook::Strong`: the theme's dark, the title bar's, as OpenCutList's dark summary), its eye
+  before its title (`parts_list_summary_hide`): hidden, its title alone (`BlockLook::StrongDimmed`),
+  and left out of the printed list. A row per group (« Matériau / Dimensions »), its marks — its material's type's icon
   (`cards::kind_icon`, OpenCutList's), then the material's swatch, the « Aucune » swatch without
   material, the bought mark for the bought items: the titles lined up —, its
   title (a warning mark off standard) and at the cell's right end its mini-tools, OpenCutList's —
@@ -101,7 +102,7 @@ placed, in which material, of which size, how many.
   « Total » sums the masses and the costs. A click on a row, but on a mini-tool, does as its
   arrow, the default: the list scrolls to its block. Wider than the list, it scrolls sideways on
   its own, as a block (under a finger, with the whole list).
-- **Hidden** (the eye, in the summary or the block's title): the block dimmed, its title alone,
+- **Hidden** (the eye, in the summary or the block's title; the summary's own in its title): the block dimmed, its title alone,
   its row in the summary weak with a struck eye; per document, for the session
   (`PartsListState::hidden`). **Why:** OpenCutList's, a group set aside rather than folded; it
   will leave the group out of exports and prints.

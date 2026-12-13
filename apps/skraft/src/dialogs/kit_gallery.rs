@@ -1036,6 +1036,7 @@ fn rows(ui: &mut egui::Ui, g: &mut KitGallery) {
                 ),
                 (Some(egui::Color32::from_rgb(0x4c, 0xaf, 0x50)), BlockLook::Dimmed, "BlockLook::Dimmed"),
                 (None, BlockLook::Strong, "band: None, BlockLook::Strong"),
+                (None, BlockLook::StrongDimmed, "BlockLook::StrongDimmed"),
             ] {
                 band_block(
                     ui,

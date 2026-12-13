@@ -14,6 +14,8 @@ pub(crate) enum BlockLook {
     /// Its title row on the theme's dark, the title bar's ground and text: the block heading the
     /// others (the parts list's summary, OpenCutList's dark summary).
     Strong,
+    /// A [`Self::Strong`] block hidden: half opaque, its title alone (the parts list's summary).
+    StrongDimmed,
 }
 
 /// A block as wide as `ui`: square cornered, framed on the cards' ground, a band of `band` (if
@@ -28,14 +30,14 @@ pub(crate) fn band_block(
     body: impl FnOnce(&mut egui::Ui),
 ) -> egui::Response {
     ui.scope(|ui| {
-        let dimmed = look == BlockLook::Dimmed;
+        let dimmed = matches!(look, BlockLook::Dimmed | BlockLook::StrongDimmed);
         if dimmed {
             ui.multiply_opacity(0.5);
         }
         let visuals = ui.visuals().clone();
         let (title_fill, title_ink) = match look {
             // The theme's dark, the title bar's; else the text's and the ground's swapped.
-            BlockLook::Strong => match crate::kit::style::title_bar_colors(ui.ctx()) {
+            BlockLook::Strong | BlockLook::StrongDimmed => match crate::kit::style::title_bar_colors(ui.ctx()) {
                 Some((ground, text)) => (ground, Some(text)),
                 None => (visuals.strong_text_color(), Some(visuals.extreme_bg_color)),
             },

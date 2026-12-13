@@ -23,6 +23,11 @@ use skraft_model::cutlist::{Category, Group, GroupKind, Row, RowKey, Total, dim_
 
 mod print;
 
+/// The summary's key in the groups hidden: hidden, its title alone.
+fn summary_key() -> egui::Id {
+    egui::Id::unique("parts_list_summary")
+}
+
 /// A group's key among its document's groups: what it gathers.
 fn group_key(g: &Group) -> egui::Id {
     egui::Id::unique("parts_list_group").with(format!("{:?}", g.kind))
@@ -439,8 +444,8 @@ impl PartsListState {
         super::dialogs::print::buttons(ui, tips, "parts_list", Action::PrintList, actions);
     }
 
-    /// The list as shown — the selection's parts when it holds some, the groups not hidden, in
-    /// their order — as a PDF of pages `page` large (docs/io/printing.md#the-parts-list).
+    /// The list as shown — the selection's parts when it holds some, the summary and the groups
+    /// not hidden, in their order — as a PDF of pages `page` large (docs/io/printing.md#the-parts-list).
     pub fn list_pdf(
         &mut self,
         ctx: &egui::Context,
@@ -452,7 +457,8 @@ impl PartsListState {
     ) -> Result<Vec<u8>, String> {
         let hidden = self.hidden.clone();
         let shown: Vec<Group> = self.groups(editor).iter().filter(|g| !hidden.contains(&group_key(g))).cloned().collect();
-        print::pdf(ctx, editor, &shown, document, &crate::system::dates::today(), page, colours, per_group)
+        let summary = !hidden.contains(&summary_key());
+        print::pdf(ctx, editor, &shown, document, &crate::system::dates::today(), page, colours, per_group, summary)
     }
 
     /// The diagram shown as a PDF of pages `page` large (docs/io/printing.md#cutting-diagrams):
@@ -815,7 +821,13 @@ fn summary(
     scroll_to: &mut Option<egui::Id>,
     actions: &mut Vec<Action>,
 ) {
+    // Its eye in its title, as a group's: hidden, its title alone. Its own set: the title and
+    // the rows' eyes cannot both hold `hidden`.
+    let key = summary_key();
+    let mut own: FastSet<egui::Id> = hidden.iter().copied().filter(|k| *k == key).collect();
+    let dimmed = own.contains(&key);
     let heading = |ui: &mut egui::Ui| {
+        eye(ui, key, &mut own, "parts_list_summary_hide".to_owned(), None);
         ui.label(bold(ui, &t!("parts_list.summary")));
     };
     let (kinds, extra) = summary_columns(editor, groups, units);
@@ -970,8 +982,14 @@ fn summary(
             table(ui)
         }
     };
-    let r = crate::kit::widgets::band_block(ui, None, crate::kit::widgets::BlockLook::Strong, heading, body);
+    let look = if dimmed { crate::kit::widgets::BlockLook::StrongDimmed } else { crate::kit::widgets::BlockLook::Strong };
+    let r = crate::kit::widgets::band_block(ui, None, look, heading, body);
     crate::kit::handles::publish(|| "parts_list_summary".to_owned(), r.rect);
+    if own.contains(&key) {
+        hidden.insert(key);
+    } else {
+        hidden.remove(&key);
+    }
 }
 
 /// A cell's borders, as OpenCutList's tables, rather than striped rows: a line under it but
