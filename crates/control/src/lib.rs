@@ -198,6 +198,13 @@ pub fn methods() -> Vec<Method> {
             schema::<JointParams>,
         ),
         m(
+            "joint.peg",
+            "Pegs an assembly (a tenon in its mortise): from the point `at` on a face, square into the wood, every part crossed is drilled and a peg standing out on both sides is placed. `pending`: wait with app.wait {idle: true}.",
+            true,
+            schema::<PegParams>,
+        ),
+        m("joint.peg_remove", "Takes a peg away, by its path from the model, with its holes.", true, schema::<PegRemoveParams>),
+        m(
             "joint.loose",
             "Dowels, dominos or biscuits between two parts that touch: each element placed (a bought part) with its housings in both, in one undo step; on a joint already there, changes it. `pending`: wait with app.wait {idle: true}.",
             true,

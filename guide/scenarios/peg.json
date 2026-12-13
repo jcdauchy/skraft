@@ -1,0 +1,31 @@
+{
+  "summary": "A tenon pegged in its mortise (guide/fr/peg.md).",
+  "steps": [
+    { "call": "view.camera", "params": { "perspective": true, "eye": [430, -470, 540], "target": [40, 30, 310] } },
+    { "note": "A leg and a rail against it, as the tenon page's.",
+      "call": "tool.input", "params": { "inputs": [{ "tool": "cuboid" }, { "click": { "at": [0, 0, 0] } }, { "vcb": "40;60" }, { "vcb": "500" }] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "call": "tool.input", "params": { "inputs": [{ "click": { "at": [100, -500, 0] } }, { "vcb": "300;60" }, { "vcb": "20" }, { "tool": "select" }] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "call": "tool.input", "params": { "inputs": [{ "tool": "move" }, { "click": { "at": [250, -470, 20] } }, { "click": { "at": [100, -500, 0] } }, { "vcb": "<-60;500;300>" }, { "tool": "select" }] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "call": "joint.tenon_mortise", "params": { "tenon": [9], "mortise": [5] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "call": "context.select", "params": { "ids": [] } },
+    { "call": "ui.click", "params": { "where": { "handle": "ribbon_tab:compose" } }, "window": true },
+    { "shot": "peg-01-tool", "around": ["ribbon_label:modelling/compose/joints", "ribbon:tool.peg"], "mark": ["ribbon:tool.peg"] },
+    { "note": "The leg's front face, where the tenon is: the box asks the peg.",
+      "call": "tool.input", "params": { "inputs": [{ "tool": "peg" }, { "click": { "at": [25, 0, 310] } }] } },
+    { "call": "app.wait", "params": { "idle": true }, "window": true },
+    { "shot": "peg-02-dialog", "around": "modal", "mark": ["peg.ok"] },
+    { "call": "ui.click", "params": { "where": { "handle": "peg.ok" } }, "window": true },
+    { "call": "app.wait", "params": { "idle": true }, "window": true },
+    { "note": "The box itself did it.", "call": "model.geometry", "params": { "volume": false }, "expect": { "/total": 3 }, "window": true },
+    { "call": "tool.input", "params": { "inputs": [{ "tool": "select" }] } },
+    { "call": "context.select", "params": { "ids": [] } },
+    { "shot": "peg-03-peg" },
+    { "note": "Another peg, as an AI assistant puts it in.",
+      "call": "joint.peg", "params": { "at": [12, 0, 310], "shape": "round" } },
+    { "call": "app.wait", "params": { "idle": true } }
+  ]
+}

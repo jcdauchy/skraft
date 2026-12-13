@@ -56,6 +56,7 @@ pub use io::skp::ImportReport;
 pub use io::step::StepReport;
 pub use joinery::follow::{Carried, Follow};
 pub use joinery::loose::{Biscuit, LooseContact, LooseFault, LooseJoint, LooseKind, LooseRecipe, LooseSpec, MAX_LOOSE};
+pub use joinery::peg::{PegFault, PegLine, PegRecipe, PegShape, PegSpec};
 pub use joinery::tenon::{
     MAX_TENONS, TenonDirection, TenonFace, TenonFault, TenonJoint, TenonRecipe, TenonRole, TenonShape, TenonSpec, TenonTarget,
 };
@@ -124,6 +125,8 @@ pub enum Refusal {
     NotUngrouped,
     /// A tenon and its mortise cannot be made (docs/tools/tenon-mortise.md).
     Tenon(TenonFault),
+    /// Nothing can be pegged (docs/tools/peg.md).
+    Peg(PegFault),
     /// Dowels, dominos or biscuits cannot be placed (docs/tools/loose-tenons.md).
     Loose(LooseFault),
     RootPlaced,
@@ -371,6 +374,12 @@ impl std::fmt::Display for Refusal {
                 LooseFault::Room => t!("error.model.loose_room"),
                 LooseFault::Count => t!("error.model.loose_count", max = MAX_LOOSE),
                 LooseFault::Nothing => t!("error.model.tenon_nothing"),
+            },
+            Refusal::Peg(f) => match f {
+                PegFault::NoFace => t!("error.model.peg_no_face"),
+                PegFault::NoAssembly => t!("error.model.peg_no_assembly"),
+                PegFault::Size => t!("error.model.peg_size"),
+                PegFault::NotAPeg => t!("error.model.peg_not_a_peg"),
             },
             Refusal::Tenon(f) => match f {
                 TenonFault::SamePart => t!("error.model.tenon_same_part"),

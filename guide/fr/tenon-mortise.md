@@ -93,5 +93,6 @@ le bouton « Retirer » l'enlève : le tenon et sa mortaise.
 
 ## Voir aussi
 
+- [Cheviller](peg.md) : bloquer le tenon par une cheville.
 - [Empreindre](imprint.md) : creuser la forme d'une pièce dans une autre.
 - [Soustraire](difference.md) : creuser une fois pour toutes, sans lien.

@@ -21,7 +21,7 @@ SketchUp extension they are modelled on, cuts its faces and forgets what it made
 3. **One operation per joint kind** (`Operation::TenonMortise`), which finds the face itself
    from the two parts: the box and `joint.tenon_mortise` send the same two paths and settings.
 
-4. **What has no link follows by its housings** (`BodyDef::follow`): for loose
+4. **What has no link follows by its housings** (`BodyDef::follow`): for pegs and loose
    tenons one part leads; after each operation its housings' places move the elements and the
    other parts' housings that were in line.
 

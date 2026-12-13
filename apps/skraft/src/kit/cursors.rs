@@ -69,6 +69,7 @@ fn source(cursor: Cursor) -> (Drawing, &'static str, [u32; 2]) {
         Cursor::Reorient => badge!("reorient", "reorient"),
         Cursor::Imprint => badge!("imprint", "imprint"),
         Cursor::Tenon => badge!("tenon", "tenon"),
+        Cursor::Peg => badge!("peg", "peg"),
         Cursor::Loose => badge!("loose", "loose"),
         Cursor::Slice => badge!("slice", "slice"),
         Cursor::Trim => badge!("trim", "trim"),

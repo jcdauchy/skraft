@@ -97,6 +97,11 @@ pub enum Operation {
     TenonMortise { target: crate::TenonTarget, spec: crate::TenonSpec },
     /// The joint at `target` taken away: its bodies, and the mortises linked to its tenons.
     RemoveTenon { target: crate::TenonTarget },
+    /// « Cheviller »: the parts crossed from `at` along `into` (world) drilled, a peg placed
+    /// (docs/tools/peg.md).
+    Peg { at: DVec3, into: DVec3, spec: crate::PegSpec },
+    /// A peg and its holes taken away, the peg by its path of occurrences from the model.
+    RemovePeg { peg: Vec<Id> },
     /// « Faux tenons »: dowels, dominos or biscuits where the parts `first` and `second` lead to
     /// touch, their housings in both (docs/tools/loose-tenons.md); the joint there, made again.
     Loose { first: Vec<Id>, second: Vec<Id>, spec: crate::LooseSpec },
@@ -793,6 +798,8 @@ impl Operation {
             Operation::SetClearance { .. } => t!("operation.set_clearance"),
             Operation::TenonMortise { .. } => t!("operation.tenon_mortise"),
             Operation::RemoveTenon { .. } => t!("operation.remove_tenon"),
+            Operation::Peg { .. } => t!("operation.peg"),
+            Operation::RemovePeg { .. } => t!("operation.remove_peg"),
             Operation::Loose { .. } => t!("operation.loose"),
             Operation::RemoveLoose { .. } => t!("operation.remove_loose"),
             Operation::Generate { targets, .. } => match targets.first().map(|(_, k)| k) {

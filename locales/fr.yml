@@ -1523,6 +1523,23 @@ loose_box:
   clearance: "Jeu"
   play: "Jeu en largeur"
 
+# The box of « Cheviller » (docs/tools/peg.md).
+peg_box:
+  title: "Cheviller"
+  peg: "Cheviller"
+  diameter: "Diamètre"
+  protrusion: "Dépassement"
+  shape: "Forme"
+  taper: "Bout"
+  square: "Carrée"
+  square_tip: "Ses angles mordent dans le bois autour du trou"
+  round: "Ronde"
+  round_tip: "Un tourillon au diamètre du trou"
+  hexagon: "Hexagonale"
+  hexagon_tip: "Six pans"
+  octagon: "Octogonale"
+  octagon_tip: "Huit pans"
+
 # The box of « Tenon et mortaise » (docs/tools/tenon-mortise.md).
 tenon_box:
   remove: "Retirer"
@@ -1662,6 +1679,10 @@ tool:
     step:
       first: "Choisir la première pièce"
       second: "Choisir la seconde pièce"
+  peg:
+    name: "Cheviller"
+    hint:
+      face: "Cliquer la face où enfoncer la cheville · une cheville en place : la modifier ou la retirer"
   tenon:
     name: "Tenon et mortaise"
     hint:
@@ -2387,6 +2408,8 @@ operation:
   set_clearance: "Régler l'empreinte"
   tenon_mortise: "Tenon et mortaise"
   remove_tenon: "Retirer l'assemblage"
+  peg: "Cheviller"
+  remove_peg: "Retirer la cheville"
   loose: "Faux tenons"
   remove_loose: "Retirer les faux tenons"
   # Generators (decision 0078).
@@ -2487,6 +2510,7 @@ default_name:
   dowel: "Tourillon"
   domino: "Domino"
   biscuit: "Lamelle"
+  peg: "Cheville"
   model: "$t(common.model)"
   module: "$t(common.module)"
   # Every part a drawing tool makes, whatever its shape.
@@ -2630,6 +2654,10 @@ error:
     tenon_haunch: "un renfort ne peut dépasser la longueur du tenon"
     tenon_sides: "le tenon parallèle demande des chants parallèles"
     tenon_nothing: "aucun assemblage à retirer ici"
+    peg_no_face: "aucune face de pièce à ce point"
+    peg_no_assembly: "une seule pièce sur l'axe : rien à cheviller"
+    peg_size: "diamètre, dépassement ou effilement hors limites"
+    peg_not_a_peg: "ce n'est pas une cheville"
     loose_same_part: "il faut deux pièces"
     loose_no_contact: "les deux pièces ne se touchent par aucune face"
     loose_size: "une dimension est nulle, négative ou hors limites"

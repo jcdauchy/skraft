@@ -430,6 +430,59 @@ impl SkraftApp {
         }
     }
 
+    /// « Cheviller »: the box for the point or the peg its tool picked (docs/tools/peg.md).
+    pub(super) fn peg_dialog(&mut self, ctx: &egui::Context) {
+        use crate::presets::Handled;
+        use crate::workspaces::modelling::dialogs::peg::{Answer, Dialog};
+        use skraft_tools::tools::peg::PegTarget;
+        for d in self.docs.iter_mut() {
+            let Some(target) = d.editor.take_peg_request() else { continue };
+            if self.peg.is_some() {
+                continue;
+            }
+            let units = d.editor.document().settings().units.clone();
+            let last = self.prefs.presets.last::<skraft_model::PegSpec>(&units);
+            let found = match target {
+                PegTarget::At { at, into } => Some((at, into, None, last)),
+                PegTarget::Peg { path } => d.editor.document().peg_place(&path).map(|(at, into, spec)| (at, into, Some(path), spec)),
+            };
+            if let Some((at, into, peg, spec)) = found {
+                self.peg = Some(Dialog::new(d.id, &units, at, into, peg, spec));
+            }
+        }
+        let Some(dialog) = &mut self.peg else { return };
+        let Some(d) = self.docs.by_id_mut(dialog.doc) else {
+            self.peg = None;
+            return;
+        };
+        let units = d.editor.document().settings().units.clone();
+        let names = self.prefs.presets.names::<skraft_model::PegSpec>();
+        let op = match dialog.show(ctx, &units, &names) {
+            Answer::Open => return,
+            Answer::Cancel => None,
+            Answer::Apply(op, spec) => {
+                self.prefs.presets.set_last(&spec);
+                Some(op)
+            }
+            Answer::Remove(op) => Some(op),
+            Answer::Preset(event, spec) => {
+                match self.prefs.presets.handle(event, &spec, &units) {
+                    Handled::Fill(spec) => dialog.fill(spec, &units),
+                    Handled::Changed(said) => self.toasts.push(Note::success(said)),
+                    Handled::Refused(why) => self.toasts.push(Note::info(why)),
+                }
+                return;
+            }
+        };
+        self.peg = None;
+        if let Some(op) = op {
+            let label = op.label();
+            if let Err(e) = d.editor.apply(op) {
+                self.toasts.push(Note::error(t!("notice.op_failed", op = label), e));
+            }
+        }
+    }
+
     /// « Faux tenons »: the box for the two parts its tool picked, on the joint there or on the
     /// last settings (docs/tools/loose-tenons.md).
     pub(super) fn loose_dialog(&mut self, ctx: &egui::Context) {

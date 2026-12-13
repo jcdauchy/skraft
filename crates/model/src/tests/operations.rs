@@ -370,6 +370,16 @@ fn samples() -> Vec<Sample> {
             h.apply(Operation::Loose { first: vec![rail], second: vec![leg], spec: super::loose::spec() }).unwrap();
             Operation::RemoveLoose { first: vec![rail], second: vec![leg] }
         },
+        // A peg through a tenon and its mortise (docs/tools/peg.md).
+        |h| {
+            let (at, into) = super::peg::pegged(h);
+            Operation::Peg { at, into, spec: PegSpec::default() }
+        },
+        |h| {
+            let (at, into) = super::peg::pegged(h);
+            let o = h.apply(Operation::Peg { at, into, spec: PegSpec::default() }).unwrap();
+            Operation::RemovePeg { peg: o.created }
+        },
         // Links (docs/decisions/0055-linked-bodies-through-imprints.md): a rail's tenon imprinted
         // in a leg, or the links of a table whose first rail moved.
         |h| {

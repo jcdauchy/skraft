@@ -154,8 +154,8 @@ pub const WORKSPACES: &[Workspace] = &[
                     group(
                         "joints",
                         || t!("ribbon.group.joints"),
-                        &["tool.tenon_mortise", "tool.loose_tenons"],
-                        &["tool.tenon_mortise", "tool.loose_tenons"],
+                        &["tool.tenon_mortise", "tool.loose_tenons", "tool.peg"],
+                        &["tool.tenon_mortise", "tool.loose_tenons", "tool.peg"],
                     ),
                 ],
             },

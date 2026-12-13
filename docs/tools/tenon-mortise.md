@@ -8,7 +8,8 @@ code: [crates/model/src/joinery/tenon.rs, crates/model/src/joinery/faces.rs, cra
 « Tenon et mortaise » (`tool.tenon_mortise`, Composer › Assembler) puts tenons on the end of a
 part A and cuts their mortises in the part B that end touches, in one undo step; or a tenon or a
 mortise alone. It does what the VMS_Up SketchUp extension's tenon tools do (single, haunched,
-several, burst, removal), its behaviour rewritten; the interaction is Skraft's.
+several, burst, removal), its behaviour rewritten; the interaction is Skraft's. Pegging is a
+tool of its own ([Peg](peg.md)).
 
 ## Interaction
 

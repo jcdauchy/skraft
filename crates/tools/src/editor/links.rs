@@ -253,6 +253,11 @@ impl Editor {
         self.tenon_ready.take()
     }
 
+    /// What « Cheviller » picked, once: its box to show.
+    pub fn take_peg_request(&mut self) -> Option<crate::tools::peg::PegTarget> {
+        self.peg_ready.take()
+    }
+
     /// The parts « Faux tenons » picked, once: its box to show.
     pub fn take_loose_request(&mut self) -> Option<(Vec<Id>, Vec<Id>)> {
         self.loose_ready.take()

@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use skraft_model::{
     Asset, Id, Material, Operation, PlacedPart, Refusal, TenonDirection, TenonFault, TenonJoint, TenonRole, TenonShape, TenonTarget,
 };
-use skraft_model::{Biscuit, LooseKind};
+use skraft_model::{Biscuit, LooseKind, PegShape, PegSpec};
 use skraft_tools::{Editor, Key, Modifiers, OptionValue, Projection, StandardView, ToolInput, ToolKind};
 
 use crate::json::{self, v3};
@@ -21,6 +21,7 @@ use crate::params::{FailuresParams, LogParams, RecordAction, RecordParams};
 use crate::params::{JointParams, TenonDirectionName, TenonParams, TenonShapeName};
 use crate::params::{KindName, MaterialAddParams, MaterialChooseParams, MaterialEditParams, MaterialParams, TextureInput};
 use crate::params::{LooseKindName, LooseParams};
+use crate::params::{PegParams, PegRemoveParams, PegShapeName};
 use crate::{Answer, Call, Error, Outcome};
 
 /// Answers `call` if it is one of the editor's methods (`model.*`, `tool.*`, `view.*`,
@@ -54,8 +55,10 @@ pub fn call(e: &mut Editor, call: &Call) -> Option<Outcome> {
         "joint.inspect" => call.params().and_then(|p| joint_inspect(e, &p)),
         "joint.tenon_mortise" => call.params().and_then(|p| tenon_mortise(e, &p)),
         "joint.remove" => call.params().and_then(|p| joint_remove(e, &p)),
+        "joint.peg" => call.params().and_then(|p| joint_peg(e, &p)),
         "joint.loose" => call.params().and_then(|p| joint_loose(e, &p)),
         "joint.loose_remove" => call.params().and_then(|p| loose_remove(e, &p)),
+        "joint.peg_remove" => call.params().and_then(|p| peg_remove(e, &p)),
         "tool.state" => call.params::<NoParams>().map(|_| tool_state(e)),
         "tool.input" => call.params().and_then(|p| tool_input(e, &p)),
         "view.camera" => call.params().and_then(|p| camera(e, &p)),
@@ -418,6 +421,30 @@ fn joint_remove(e: &mut Editor, p: &JointParams) -> Outcome {
         return Err(Error::Failed(skraft_model::Error::Invalid(Refusal::Tenon(TenonFault::Nothing)).to_string()));
     }
     let (revision, pending) = started(e, Operation::RemoveTenon { target })?;
+    Ok(Answer::Json(json!({ "revision": revision, "pending": pending })))
+}
+
+/// `joint.peg`.
+fn joint_peg(e: &mut Editor, p: &PegParams) -> Outcome {
+    let mut spec = PegSpec::default();
+    spec.diameter = p.diameter.unwrap_or(spec.diameter);
+    spec.protrusion = p.protrusion.unwrap_or(spec.protrusion);
+    spec.taper = p.taper.unwrap_or(spec.taper);
+    spec.shape = match p.shape {
+        None | Some(PegShapeName::Square) => PegShape::Square,
+        Some(PegShapeName::Round) => PegShape::Round,
+        Some(PegShapeName::Hexagon) => PegShape::Hexagon,
+        Some(PegShapeName::Octagon) => PegShape::Octagon,
+    };
+    let at = DVec3::from_array(p.at);
+    let line = e.document().peg_line(at, p.into.map(DVec3::from_array)).map_err(|err| Error::Failed(err.to_string()))?;
+    let (revision, pending) = started(e, Operation::Peg { at, into: line.into, spec })?;
+    Ok(Answer::Json(json!({ "revision": revision, "pending": pending, "peg": spec, "reach": line.reach })))
+}
+
+/// `joint.peg_remove`.
+fn peg_remove(e: &mut Editor, p: &PegRemoveParams) -> Outcome {
+    let (revision, pending) = started(e, Operation::RemovePeg { peg: ids(&p.peg) })?;
     Ok(Answer::Json(json!({ "revision": revision, "pending": pending })))
 }
 

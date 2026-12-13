@@ -23,6 +23,7 @@ mod mover;
 mod paint;
 mod paneling;
 mod parts_picked;
+pub mod peg;
 mod pick;
 pub(crate) mod profile;
 mod reorient;
@@ -250,6 +251,8 @@ pub enum Command {
         /// The tool's marks as it sent this, kept drawn while the box is open.
         shown: Box<Preview>,
     },
+    /// « Cheviller » picked a point or a peg: its box.
+    Peg(peg::PegTarget),
     /// « Faux tenons » picked its two parts (paths of occurrences from the model): its box.
     Loose {
         first: Vec<Id>,
@@ -710,6 +713,8 @@ pub enum ToolKind {
     Imprint,
     /// Tenons on a part's end and the mortises they cut in another (docs/tools/tenon-mortise.md).
     Tenon,
+    /// A peg through an assembly (docs/tools/peg.md).
+    Peg,
     /// Dowels, dominos or biscuits between two parts (docs/tools/loose-tenons.md).
     Loose,
     /// Slices parts into parts that follow them (docs/decisions/0078-generators-parts-made-from-a-source.md).
@@ -731,7 +736,7 @@ impl ToolKind {
     }
 
     /// Every tool.
-    pub const ALL: [ToolKind; 32] = [
+    pub const ALL: [ToolKind; 33] = [
         ToolKind::Select,
         ToolKind::Cuboid,
         ToolKind::Cylinder,
@@ -759,6 +764,7 @@ impl ToolKind {
         ToolKind::Reorient,
         ToolKind::Imprint,
         ToolKind::Tenon,
+        ToolKind::Peg,
         ToolKind::Loose,
         ToolKind::Slice,
         ToolKind::Trim,
@@ -801,6 +807,7 @@ impl ToolKind {
             ToolKind::Reorient => "reorient",
             ToolKind::Imprint => "imprint",
             ToolKind::Tenon => "tenon_mortise",
+            ToolKind::Peg => "peg",
             ToolKind::Loose => "loose_tenons",
             ToolKind::Slice => "slice",
             ToolKind::Trim => "trim",
@@ -839,6 +846,7 @@ impl ToolKind {
             ToolKind::Reorient => t!("tool.reorient.name"),
             ToolKind::Imprint => t!("tool.imprint.name"),
             ToolKind::Tenon => t!("tool.tenon.name"),
+            ToolKind::Peg => t!("tool.peg.name"),
             ToolKind::Loose => t!("tool.loose.name"),
             ToolKind::Slice => t!("tool.slice.name"),
             ToolKind::Trim => t!("tool.trim.name"),
@@ -1602,6 +1610,7 @@ pub enum Cursor {
     Reorient,
     Imprint,
     Tenon,
+    Peg,
     Loose,
     Slice,
     Trim,
@@ -1631,7 +1640,7 @@ pub enum Cursor {
 
 impl Cursor {
     /// Every cursor.
-    pub const ALL: [Cursor; 47] = [
+    pub const ALL: [Cursor; 48] = [
         Cursor::Select,
         Cursor::SelectPlusMinus,
         Cursor::SelectRect,
@@ -1661,6 +1670,7 @@ impl Cursor {
         Cursor::Reorient,
         Cursor::Imprint,
         Cursor::Tenon,
+        Cursor::Peg,
         Cursor::Loose,
         Cursor::Capture,
         Cursor::Pull,
@@ -2073,6 +2083,7 @@ pub fn make(kind: ToolKind) -> Box<dyn Tool> {
         ToolKind::Reorient => Box::new(ReorientTool::default()),
         ToolKind::Imprint => Box::new(imprint::ImprintTool::default()),
         ToolKind::Tenon => Box::new(tenon::TenonTool::default()),
+        ToolKind::Peg => Box::new(peg::PegTool::default()),
         ToolKind::Loose => Box::new(loose::LooseTool::default()),
         ToolKind::Slice => Box::new(SliceTool::default()),
         ToolKind::Trim => Box::new(TrimTool::default()),

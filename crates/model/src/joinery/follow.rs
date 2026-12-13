@@ -1,5 +1,6 @@
-//! Loose tenons follow their parts (docs/tools/loose-tenons.md#following). As the
-//! linked machinings do, one part leads: the one the elements are held by (the first of two). After each operation, its housings having moved (the part moved,
+//! Pegs and loose tenons follow their parts (docs/tools/loose-tenons.md#following). As the
+//! linked machinings do, one part leads: the one the elements are held by (the first of two,
+//! the one a peg goes into). After each operation, its housings having moved (the part moved,
 //! stretched, turned), the elements go with them, and so do the housings of the other parts
 //! that were in line with them before.
 

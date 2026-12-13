@@ -4,4 +4,5 @@
 pub(crate) mod faces;
 pub(crate) mod follow;
 pub(crate) mod loose;
+pub(crate) mod peg;
 pub(crate) mod tenon;

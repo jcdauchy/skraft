@@ -21,6 +21,7 @@ mod occurrences;
 mod operations;
 mod paneling;
 mod paste;
+mod peg;
 mod profiles;
 mod props;
 mod settings;

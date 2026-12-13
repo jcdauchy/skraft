@@ -1390,6 +1390,23 @@ loose_box:
   clearance: "Clearance"
   play: "Width play"
 
+# The box of « Cheviller » (docs/tools/peg.md).
+peg_box:
+  title: "Peg"
+  peg: "Peg"
+  diameter: "Diameter"
+  protrusion: "Protrusion"
+  shape: "Shape"
+  taper: "Tip"
+  square: "Square"
+  square_tip: "Its corners bite into the wood around the hole"
+  round: "Round"
+  round_tip: "A dowel as wide as the hole"
+  hexagon: "Hexagonal"
+  hexagon_tip: "Six flats"
+  octagon: "Octagonal"
+  octagon_tip: "Eight flats"
+
 # The box of « Tenon et mortaise » (docs/tools/tenon-mortise.md).
 tenon_box:
   remove: "Remove"
@@ -1512,6 +1529,10 @@ tool:
     step:
       first: "Choose the first part"
       second: "Choose the second part"
+  peg:
+    name: "Peg"
+    hint:
+      face: "Click the face to drive the peg into · a peg there: change it or take it away"
   tenon:
     name: "Mortise and tenon"
     hint:
@@ -2199,6 +2220,8 @@ operation:
   set_clearance: "Set the Imprint"
   tenon_mortise: "Mortise and tenon"
   remove_tenon: "Remove the joint"
+  peg: "Peg"
+  remove_peg: "Remove the peg"
   loose: "Loose tenons"
   remove_loose: "Remove the loose tenons"
   slice: "Slice"
@@ -2291,6 +2314,7 @@ default_name:
   dowel: "Dowel"
   domino: "Domino"
   biscuit: "Biscuit"
+  peg: "Peg"
   model: "$t(common.model)"
   module: "$t(common.module)"
   part: "$t(common.part)"
@@ -2424,6 +2448,10 @@ error:
     tenon_haunch: "a haunch cannot go past the tenon's length"
     tenon_sides: "a tenon along the sides needs parallel sides"
     tenon_nothing: "no joint to take away here"
+    peg_no_face: "no face of a part at this point"
+    peg_no_assembly: "only one part along the line: nothing to peg"
+    peg_size: "diameter, protrusion or taper out of range"
+    peg_not_a_peg: "this is not a peg"
     loose_same_part: "two parts are needed"
     loose_no_contact: "no face of one part touches a face of the other"
     loose_size: "a dimension is zero, negative or out of range"

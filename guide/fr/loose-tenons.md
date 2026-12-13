@@ -68,3 +68,4 @@ Le menu « Préréglages » garde les assemblages qui servent souvent.
 ## Voir aussi
 
 - [Tenon et mortaise](tenon-mortise.md)
+- [Cheviller](peg.md)

@@ -457,6 +457,40 @@ pub enum TenonShapeName {
     Round,
 }
 
+/// `joint.peg`: a peg through an assembly. Lengths in mm.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PegParams {
+    /// The point (world, mm) on the face the peg goes into.
+    pub at: [f64; 3],
+    /// The way into the wood (world); not given, square to the face at `at`.
+    pub into: Option<[f64; 3]>,
+    /// The hole's diameter (default 5).
+    pub diameter: Option<f64>,
+    /// How far the peg stands out at each end (default 2).
+    pub protrusion: Option<f64>,
+    /// `square` (default), `round`, `hexagon` or `octagon`.
+    pub shape: Option<PegShapeName>,
+    /// The far end's size, the head's being 1 (default 0.9).
+    pub taper: Option<f64>,
+}
+
+/// `joint.peg_remove`: a peg, by its path from the model, and its holes.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PegRemoveParams {
+    pub peg: Vec<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PegShapeName {
+    Square,
+    Round,
+    Hexagon,
+    Octagon,
+}
+
 /// `joint.loose`, `joint.loose_remove`: dowels, dominos or biscuits between two parts that
 /// touch. Lengths in mm. What is not given keeps the value of the joint there, else the default.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
