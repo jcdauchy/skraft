@@ -984,6 +984,15 @@ pub fn fillet_middle(p: &[Corner], i: usize, r: f64) -> Option<DVec2> {
     Some(fillet_cut(&a, &b, r)?.middle(r))
 }
 
+/// The arc of a fillet of radius `r` on the corner `i`, tangent to its sides' carriers, however
+/// much of them it takes (a radius asked too big for them, drawn as it would be); none for a
+/// corner no fillet of that radius rounds.
+pub fn fillet_arc(p: &[Corner], i: usize, r: f64) -> Option<Side> {
+    let (a, b) = corner_sides(p, i)?;
+    let cut = fillet_cut(&a, &b, r)?;
+    Some(Side::new(cut.from, cut.to, bulge_of(cut.sweep)))
+}
+
 /// The radius of the fillet on the corner `i` whose middle lies `d` from the corner along its
 /// bisector (inside): the corner's formula between two lines, found by halving next to an arc
 /// (as large as the corner takes, when `d` is past it).

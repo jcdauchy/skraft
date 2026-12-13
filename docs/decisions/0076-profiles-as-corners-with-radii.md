@@ -9,7 +9,7 @@
   modifier, keeps a corner's sides, and the copy modifier tapped turns a diamond's measure
   (point 3)
 - Amended 2026-12-13: the round grip snaps to where its fillet meets a neighbour's (point 3,
-  issue #45)
+  issue #45); a fillet made smaller has a half moon grip, the radius asked written (point 3)
 
 ## Context
 
@@ -73,7 +73,9 @@ edited.
      the centre), the copy modifier tapped turning it between the two (added 2026-12-08, the
      Prism's diamond alike);
    - the **round** grip of a corner sets its radius (unchanged), past the room left the radius
-     asked is kept and drawn reduced (in the « pick » colour, « R 33 · demandé 40 »); dragged
+     asked is kept and drawn reduced (its grip a half moon, « 33 · demandé 40 » and the arc
+     asked dashed when hovered or held; amended 2026-12-13, first the « pick » colour, read as
+     hovered); dragged
      towards a neighbour's fillet, it snaps to the radius at which the two meet, tangent, the
      point they touch at marked (amended 2026-12-13: the room being shared, nothing showed
      where they just touch);

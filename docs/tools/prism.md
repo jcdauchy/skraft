@@ -122,6 +122,7 @@ height.
   radii](../decisions/0076-profiles-as-corners-with-radii.md)), live once the plane is set:
   - a **round** inside each corner between two placed sides sets its fillet's radius (the arc
     through the cursor's point on the bisector; back within 10 px of the corner, sharp again;
+    held, its radius drawn and written as the Profile tool's, a half moon when made smaller;
     snapping to where it meets a neighbour's fillet, as the Profile tool's, [Fillet
     grip](#fillet-grip));
   - a **diamond** in each placed side's middle bends it (the arc through the cursor), snapping
@@ -308,10 +309,15 @@ inside; dragging it rounds the corner, the arc through the cursor's point on the
 the radius). On a fillet, the grip sits at the arc's middle, always shown; brought back onto the
 corner (10 px) it makes it sharp again, as Delete over it does. Dragged or typed too big for the
 sides, the radius asked is kept and the fillet made smaller ([Fillets are
-radii](#fillets-are-radii)): its grip at the arc made, in the pick colour, its radius drawn there
-in it while taken, the measurements box showing the one asked (`profile::{fillet_middle,
-fillet_through, fillet_effective}`; next to a bent side the radius through the cursor is found
-by halving). The pieces of the sides it cuts off run on to the sharp corner, dashed
+radii](#fillets-are-radii)): its grip at the arc made, a half moon (`PointShape::Half`, its
+lower half filled; hovered, it grows but keeps its white, the pick colour next to magenta not
+telling the halves apart), the Prism's alike. Hovered or taken, its radius is drawn from the arc
+to its centre, written « 300 · demandé 400 » (the radius made, then the one recorded), and the
+arc of the radius recorded dashed, however far past the sides it runs (`profile::fillet_arc`);
+the measurements box shows the one recorded (`profile::{fillet_middle, fillet_through,
+fillet_effective}`; next to a bent side the radius through the cursor is found by halving).
+*Why:* a fillet made smaller is often wanted (an ogee's two, rounded all alike), so it is told,
+not warned of: a shape apart from the pick colour, which had read as hovered. The pieces of the sides it cuts off run on to the sharp corner, dashed
 (`profile::fillet_stubs`). Where no fillet can round the corner, it is refused, said.
 Dragged towards a neighbour's fillet, it snaps to the radius at which the two meet, tangent,
 its grip within 10 px of that one's (the grip's place, not the cursor's, which lies off it

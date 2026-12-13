@@ -1901,6 +1901,7 @@ fn paint_overlay_points(painter: &egui::Painter, rect: egui::Rect, editor: &Edit
         let stroke = p.stroke.map_or(egui::Stroke::NONE, |c| egui::Stroke::new(1.5, color(c)));
         let grip = match p.shape {
             PointShape::Round => Grip::Round,
+            PointShape::Half => Grip::Half,
             PointShape::Square => Grip::Square,
             // The direction on the screen: from the point to a little further along.
             PointShape::Bar { along } => {
