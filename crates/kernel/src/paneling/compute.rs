@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use clipper2_rust::{PathD, PathsD};
+use geom::clip::{Path as PathD, Paths as PathsD};
 use glam::DVec3;
 
 use super::Joint;
@@ -668,8 +668,8 @@ impl Worker<'_> {
             path.reverse();
         }
         let mut paths = clip::union(clip::Fill::Positive, &vec![path]);
-        // A clip shares edges with the outline only up to rounding, Clipper may then read it as
-        // a hole touching the outline: grown by a hair, it cuts a notch
+        // A clip shares edges with the outline only up to rounding, the overlay may then read it
+        // as a hole touching the outline: grown by a hair, it cuts a notch (i_overlay as Clipper)
         let mut clips: PathsD =
             triangles.iter().map(|t| to_path(t)).filter(|p| clip::area(p).abs() > AREA_NIL).flat_map(|p| clip::grow(&p, GROW)).collect();
 
@@ -684,15 +684,15 @@ impl Worker<'_> {
             paths = clip::difference(clip::Fill::NonZero, &paths, &clips);
         }
 
-        // Clipper keeps corners SketchUp would merge, and the trims leave corners in the middle
-        // of an edge: drop them, a side face pairs whole edges
+        // The overlay keeps corners SketchUp would merge, and the trims leave corners in the
+        // middle of an edge: drop them, a side face pairs whole edges
         let mut polygons: Vec<Vec<DVec3>> = paths
             .iter()
             .filter(|p| clip::is_positive(p) && clip::area(p) > AREA_NIL)
             .map(|p| {
                 let mut polygon: Vec<DVec3> = Vec::new();
                 for q in p {
-                    let point = frame.world(DVec3::new(q.x, q.y, 0.0));
+                    let point = frame.world(DVec3::new(q[0], q[1], 0.0));
                     if !polygon.last().is_some_and(|l| same(*l, point)) {
                         polygon.push(point);
                     }
