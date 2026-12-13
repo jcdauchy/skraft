@@ -108,6 +108,8 @@ pub fn segmented_sized(
 /// and the room after them (points).
 const BAR_HEIGHT: f32 = 30.0;
 const BAR_BLOCK: f32 = 132.0;
+/// The room each side of a value's icon and label in its block (points).
+const BAR_PAD: f32 = 12.0;
 const BAR_LABEL_GAP: f32 = 16.0;
 const BAR_GAP: f32 = 2.0;
 const BAR_CORNERS: u8 = 8;
@@ -115,8 +117,8 @@ const BAR_ICON: f32 = 14.0;
 const BAR_ICON_GAP: f32 = 6.0;
 
 /// The choice that commands a whole box (a cutting diagram's type), as OpenCutList's: `label`
-/// faint, then blocks of one width, each its icon and its label, the ends rounded, the chosen
-/// one on the theme's dark; the blocks centred across `ui`, the label before them, the blocks
+/// faint, then blocks of one width (the widest value's, at least 132 points), each its icon and
+/// its label, the ends rounded, the chosen one on the theme's dark; the blocks centred across `ui`, the label before them, the blocks
 /// narrower when they do not fit beside it. The index of one clicked other than the chosen one, each published as
 /// `handle(index)`.
 pub(crate) fn choice_bar(
@@ -133,8 +135,17 @@ pub(crate) fn choice_bar(
     let lead = label.size().x + BAR_LABEL_GAP;
     let n = segments.len().max(1);
     let gaps = BAR_GAP * (n - 1) as f32;
-    // Centred, the label's room kept on both sides.
-    let each = ((across.width() - 2.0 * lead - gaps) / n as f32).clamp(0.0, BAR_BLOCK);
+    // As wide as the widest value (its icon and label, a margin each side), at least
+    // `BAR_BLOCK`; centred, the label's room kept on both sides.
+    let button = egui::TextStyle::Button.resolve(ui.style());
+    let widest = segments
+        .iter()
+        .map(|s| {
+            let text = ui.painter().layout_no_wrap(s.label.clone(), button.clone(), v.text_color()).size().x;
+            text + if s.icon.is_some() { BAR_ICON + BAR_ICON_GAP } else { 0.0 } + 2.0 * BAR_PAD
+        })
+        .fold(BAR_BLOCK, f32::max);
+    let each = ((across.width() - 2.0 * lead - gaps) / n as f32).clamp(0.0, widest);
     let width = each * n as f32 + gaps;
     let left = across.center().x - width / 2.0;
     ui.painter().galley(egui::pos2(left - lead, across.center().y - label.size().y / 2.0), label, v.weak_text_color());

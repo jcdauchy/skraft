@@ -448,11 +448,13 @@ fn field_look(width: f32, bad: bool, handle: &str, align: egui::Align2, hint: Op
 /// Whether it is its own mirror image: the parts list then counts its mirrored occurrences
 /// with the others (OpenCutList's « symmetrical », docs/ui/parts-list.md#rows).
 fn symmetric_row(f: &mut crate::kit::widgets::Form, c: &Component, actions: &mut Vec<Action>) {
-    let (clicked, rect) = f.row(&t!("panel.entity_info.symmetric"), false, |ui| {
+    // The handle on the box ticked, not the row's label.
+    let (clicked, _) = f.row(&t!("panel.entity_info.symmetric"), false, |ui| {
         let tick = if c.symmetric { crate::kit::widgets::Tick::Yes } else { crate::kit::widgets::Tick::No };
-        crate::kit::widgets::tick(ui, tick).tip(t!("panel.entity_info.symmetric_tip")).clicked()
+        let r = crate::kit::widgets::tick(ui, tick).tip(t!("panel.entity_info.symmetric_tip"));
+        crate::kit::handles::publish(|| format!("{ID}:symmetric"), r.rect);
+        r.clicked()
     });
-    crate::kit::handles::publish(|| format!("{ID}:symmetric"), rect);
     if clicked {
         actions.push(Action::Apply(Operation::SetSymmetric { component: c.id, symmetric: !c.symmetric }));
     }

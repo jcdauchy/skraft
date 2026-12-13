@@ -74,18 +74,36 @@ pub(crate) fn card_slide(
     open: bool,
     mut face: impl FnMut(&mut egui::Ui, egui::Rect, Face),
 ) -> bool {
-    let t = ui.ctx().animate_bool_with_time(id, open, SLIDE_TIME);
-    if t <= 0.0 {
-        face(ui, rect, Face::Under);
-        return false;
-    }
-    if t >= 1.0 {
-        face(ui, rect, Face::Over);
-        return true;
+    let drawn =
+        card_slides(ui, id, rect, usize::from(open), |ui, card, level| face(ui, card, if level == 0 { Face::Under } else { Face::Over }));
+    drawn > 0
+}
+
+/// The content of the card `rect` as a stack of faces, each sliding in from the right over the
+/// one under it, as OpenCutList's slides: `depth` faces over the card's own (level 0), the top
+/// one's title bar over the card's. A level added slides in in 0.2 s, one taken off slides out;
+/// meanwhile both are drawn, the one under still, the one moving cut to the card, its corners
+/// kept. `face` draws a level in the ui given, the card's rect moved with it (for its
+/// [`card_title`]). The deepest level still drawn: its caller keeps what a level shows until
+/// it has slid out.
+pub(crate) fn card_slides(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    rect: egui::Rect,
+    depth: usize,
+    mut face: impl FnMut(&mut egui::Ui, egui::Rect, usize),
+) -> usize {
+    // Where the stack stands, a level being 1: between two levels, the upper one moving.
+    let at = ui.ctx().animate_value_with_time(id, depth as f32, SLIDE_TIME);
+    let (under, t) = (at.floor(), at - at.floor());
+    let under = under.max(0.0) as usize;
+    if t <= f32::EPSILON {
+        face(ui, rect, under);
+        return under;
     }
     let inner = ui.available_rect_before_wrap();
-    let mut under = ui.new_child(egui::UiBuilder::new().max_rect(inner));
-    face(&mut under, rect, Face::Under);
+    let mut below = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+    face(&mut below, rect, under);
     // `1 - t` of the width to the right, cut to the card.
     let shift = egui::vec2((1.0 - t) * rect.width(), 0.0);
     let card = rect.shrink(ui.visuals().window_stroke.width).intersect(ui.clip_rect());
@@ -94,7 +112,7 @@ pub(crate) fn card_slide(
     // Its left corners its own, its right ones the card's: all the window's.
     let ground = rect.translate(shift).intersect(card);
     over.painter().rect_filled(ground, ui.visuals().window_corner_radius, ui.visuals().window_fill);
-    face(&mut over, rect.translate(shift), Face::Over);
+    face(&mut over, rect.translate(shift), under + 1);
     ui.allocate_rect(inner, egui::Sense::hover());
-    true
+    under + 1
 }
