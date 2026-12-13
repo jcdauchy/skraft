@@ -359,9 +359,11 @@ option whose value the kernel refuses: a taper too steep, a round too large, why
   their labels raised as a `TextButton`'s.
 - **A card's title bar** (`card.rs`): **`card_title`**, the band of a side panel's or the parts
   list's header, the title semibold at its left, cut with « … » before the tools laid from its
-  right end (framed buttons on a band's ground, as a block's title's). **`card_slide`**, a
-  card's face sliding over another from the right, its title bar included (`Face::Under`,
-  `Face::Over`; decision 0068): the parts list's diagram. **`style::card_scroll_bar`**, a card's body scrolled: the floating
+  right end (framed buttons on a band's ground, as a block's title's). **`card_slides`**, a
+  card's content as a stack of faces, each sliding in from the right over the one under it, its
+  title bar included (decision 0068); it gives the deepest level still drawn, its caller keeping
+  what a level shows until it has slid out. **`card_slide`**, one face over the card's own
+  (`Face::Under`, `Face::Over`): the parts list's diagram. **`style::card_scroll_bar`**, a card's body scrolled: the floating
   scroll bar out in the card's right margin, a pixel short of its border, never over the rows'
   right end (the side cards, the parts list and its diagram); the scroll style it replaces is given
   back for the areas within the body (a block scrolled sideways keeps its bar in it).
