@@ -523,8 +523,8 @@ impl ProfileTool {
                     return Some((self.placed(grip, from, base, q)?, None));
                 }
                 let inf = cx.infer_from(px, |_| true, Some(plane), cx.to_world(from), lock)?;
-                let q = cx.to_axes(inf.point).truncate();
-                Some((self.placed(grip, from, base, q)?, Some(inf)))
+                let (q, inf) = cx.onto_plane(px, inf, DVec3::new(0.0, 0.0, z), DVec3::Z);
+                Some((self.placed(grip, from, base, q.truncate())?, inf))
             }
             Grip::Bulge(i) => {
                 let (a, c) = (base.profile[i].p, base.profile[(i + 1) % n].p);

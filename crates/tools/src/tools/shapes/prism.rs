@@ -679,10 +679,16 @@ impl PrismTool {
         }
         let q = cx.to_axes(inf.point);
         let (mut p, n, snap) = match (k, c.locked) {
-            // A plane locked: the point brought onto it.
-            (_, Some(n)) => (Frame::new(a, n, None).flatten(q), n, Some(inf)),
+            // A plane locked: the point brought onto it ([`Cx::onto_plane`]).
+            (_, Some(n)) => {
+                let (p, snap) = cx.onto_plane(px, inf, a, n);
+                (p, n, snap)
+            }
             // Set (an arc drawn already): brought onto it.
-            _ if c.plane_set() => (Frame::new(a, c.n, None).flatten(q), c.n, Some(inf)),
+            _ if c.plane_set() => {
+                let (p, snap) = cx.onto_plane(px, inf, a, c.n);
+                (p, c.n, snap)
+            }
             // One corner: the box's second corner's plane through it.
             // One corner, the cursor's point on the plane's normal through it (up the blue axis
             // from the ground): no plane through both from the box's rule, which would bring it
