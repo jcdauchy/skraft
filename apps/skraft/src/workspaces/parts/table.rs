@@ -393,7 +393,7 @@ fn title(g: &Group, units: &Units) -> (String, Option<String>) {
     match &g.kind {
         GroupKind::Material { name, dim, .. } => (name.clone(), dim_text(*dim, units)),
         GroupKind::Bought => (t!("parts_list.group.bought"), None),
-        GroupKind::None => (t!("panel.materials.none_material"), None),
+        GroupKind::None => (t!("parts_list.group.no_material"), None),
     }
 }
 

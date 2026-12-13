@@ -50,9 +50,9 @@ placed, in which material, of which size, how many.
   the document's precision (half its last decimal shown: 17.98 is 18 at no decimal): a sheet by
   its thickness, a profile by its section either way round, solid wood by the smallest rough
   thickness covering the part's plus its thickness allowance; a generic material, one group. In
-  the [sort strategy](#sorting)'s order; then the parts without material (« Aucun »), then the
-  components bought (« Articles achetés »), last. A part whose size is not known yet goes by its
-  material alone.
+  the [sort strategy](#sorting)'s order; then the parts without material (« Sans matériau »),
+  then the components bought (« Articles à acheter »), last. A part whose size is not known yet
+  goes by its material alone.
 - **A block per group**, as OpenCutList's cut list (one table per group, not one table of
   foldable rows): the kit's `band_block`, its left band the group's category's colour
   (OpenCutList's: solid wood green, sheet amber, profile pink, bought dark grey, generic and none
@@ -96,7 +96,7 @@ placed, in which material, of which size, how many.
   title (off standard, as its block's: the dimension in the warning's colour, then the warning
   mark alone, its text in its tip) and at the cell's right end its mini-tools, OpenCutList's —
   an arrow to its block (« Aller au groupe »), a pencil opening its material's box
-  (`parts_list_edit:<k>`, « Modifier la matière « … » », none for the bought items nor « Aucune »),
+  (`parts_list_edit:<k>`, « Modifier la matière « … » », none for the bought items nor « Sans matériau »),
   its eye — close together (16 pt, 2 pt apart), the kit's `Look::Mini`: fainter than the faint
   text, the strong text's hovered, and the arrow too while its row is hovered (what a click on the
   row does) —, its count (« Qté »), its total in its column (« Surface »,

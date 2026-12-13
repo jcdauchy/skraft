@@ -31,7 +31,7 @@ boîte](#modifier-une-pièce) ou dans les « Infos sur l'entité », change ce q
 
 - « Fabriqué » : la pièce est une ligne ; un module fabriqué n'en est pas une, ses pièces le
   sont ;
-- « Acheté » : une seule ligne, dans « Articles achetés », sans détailler ce qu'il contient (une
+- « Acheté » : une seule ligne, dans « Articles à acheter », sans détailler ce qu'il contient (une
   coulisse de tiroir est un article) ; une pièce achetée y va aussi, hors du groupe de sa
   matière et de ses calepinages ;
 - « Existant » : aucune ligne (un mur, un appareil déjà là).
@@ -52,8 +52,8 @@ d'un panneau ensemble, celles de 22 à part. Chaque groupe a son propre tableau,
 la couleur de sa catégorie. Son titre donne la matière et sa dimension (CP Bouleau / 18). Ses
 colonnes sont celles de sa catégorie : l'épaisseur d'un panneau et la
 section d'un profilé sont dans le titre, un profilé n'a que sa longueur, un article acheté que sa
-quantité. Ils se suivent dans l'ordre du [tri](#trier) ; les pièces sans matière, puis les
-articles achetés, viennent à la fin.
+quantité. Ils se suivent dans l'ordre du [tri](#trier) ; les pièces sans matériau, puis les
+articles à acheter, viennent à la fin.
 
 En tête de liste, le « Récapitulatif » reprend chaque groupe sur une ligne : son nombre de pièces
 et ce qu'il faut acheter, la surface d'un panneau, le volume d'un bois massif, la longueur d'un
@@ -199,7 +199,7 @@ propriété la déplace ; le bouton au bout de sa case la trie dans l'autre sens
 décroissant. Au départ, les groupes vont par type et par nom, les plus épais d'abord, et les
 pièces des plus épaisses, longues et larges aux plus fines. Les dimensions se comparent telles
 qu'elles s'affichent : une épaisseur de 18,0004 vaut 18 quand le document montre les millimètres
-entiers. Les pièces sans matière, puis les articles achetés, restent en dernier.
+entiers. Les pièces sans matériau, puis les articles à acheter, restent en dernier.
 
 Les lettres des pièces suivent cet ordre : A est la première pièce de son groupe, dans la liste,
 à l'impression et sur les calepinages. Les titres des colonnes ne trient pas.
