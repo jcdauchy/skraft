@@ -11399,3 +11399,16 @@ fn hide_rest_of_part_around_a_composition_open() {
     let (lo, hi) = e.scene().framed_bounds().unwrap();
     assert!(lo.x > 10.0 && hi.x < 50.0, "{lo} {hi}");
 }
+
+#[test]
+fn standard_views_face_the_profile_open() {
+    let (mut e, _) = turned_leg_editor();
+    // The half profile lies on the ground; the turned body's Z, its axis, along Y.
+    e.standard_view(crate::camera::StandardView::Top);
+    assert!(e.camera.forward().dot(DVec3::NEG_Z) > 0.999, "{}", e.camera.forward());
+    // The part open, its own axes: the top view looks down its axis.
+    e.input(ToolInput::Key { key: Key::Escape, mods: Modifiers::default() });
+    assert_eq!(e.tool_kind(), ToolKind::Select);
+    e.standard_view(crate::camera::StandardView::Top);
+    assert!(e.camera.forward().dot(DVec3::NEG_Z) < 0.5, "{}", e.camera.forward());
+}

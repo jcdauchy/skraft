@@ -132,8 +132,10 @@ impl Editor {
     pub fn standard_view(&mut self, v: StandardView) {
         self.view_changing();
         let b = self.framed_bounds().or(Some((DVec3::splat(-1000.0), DVec3::splat(1000.0))));
-        // In the active frame (docs/model/data-model.md): the open part's axes, else the context's.
-        self.camera.set_standard_view(v, self.axes_transform().matrix3, b, self.view_area());
+        // In the active frame (docs/model/data-model.md): the open part's axes, else the
+        // context's; a profile open, its own, the top view facing it (docs/model/bodies.md#edit-levels).
+        let profile = self.tool.profile_frame(&self.cx()).unwrap_or(DAffine3::IDENTITY);
+        self.camera.set_standard_view(v, (self.axes_transform() * profile).matrix3, b, self.view_area());
     }
 
     /// What zoom extents and the standard views frame: what is shown — a profile open alone,

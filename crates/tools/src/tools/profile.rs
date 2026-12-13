@@ -893,6 +893,10 @@ impl Tool for ProfileTool {
         open(cx, self.body).map(|(_, id, ..)| id)
     }
 
+    fn profile_frame(&self, cx: &Cx<'_>) -> Option<DAffine3> {
+        open(cx, self.body).map(|(_, _, b, t)| edit_frame(&b, t))
+    }
+
     fn input(&mut self, input: &ToolInput, cx: &Cx<'_>) -> Vec<Command> {
         // A double-click on another profiled body edits it.
         if let (ToolInput::DoubleClick { px, .. }, false) = (input, self.busy())

@@ -831,3 +831,7 @@ pièce », ⇧W, off by default) hides it instead: neither drawn nor inferred on
 - **Why**: two settings, not one hiding everything outside the level open: editing a profile
   often wants the part's other bodies (a machining to snap to) without the rest of the model,
   or the reverse.
+
+**The standard views face the profile open**: with a body open, they are taken in the frame
+its profile is edited in (`Tool::profile_frame`: the body's, a turned body's XZ plane made its
+XY), « Dessus » looking straight at the outline, whatever the body's placement in the part.
