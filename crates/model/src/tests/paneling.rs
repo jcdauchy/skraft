@@ -789,3 +789,38 @@ fn a_shared_panel_changed_alone_keeps_its_generator() {
     assert!((w[0] / v[0] - 2.0).abs() < 1e-6, "{w:?} {v:?}");
     assert!(w[1] > v[1] * 1.5, "the copy thicker too: {w:?} {v:?}");
 }
+
+/// A panelled carcass copied, one copy stretched under « Celle-ci »: its module made its own and
+/// its panels with it — a generator of their own, its source stretched —, the other copy's
+/// panels as they were (reported 2026-12-13: both stretched, the generator shared).
+#[test]
+fn a_paneling_copy_stretched_alone_gets_its_own_generator() {
+    let mut h = History::new(Document::new());
+    let o = carcass(&mut h);
+    let part = h.document().resolve(&EntityPath::root(o)).unwrap().component;
+    let p = open_carcass(&h, part);
+    panel(&mut h, o, p).unwrap();
+    let root = h.document().root();
+    let t = DAffine3::from_translation(DVec3::Y * 1000.0);
+    let o2 = h.apply(Operation::Duplicate { context: root, entities: vec![o], transform: t }).unwrap().created[0];
+    let before = panels(&h, o2);
+    h.apply(Operation::Stretch {
+        context: Vec::new(),
+        occurrences: vec![o],
+        frame: DAffine3::IDENTITY,
+        axis: DVec3::X,
+        cuts: vec![300.0],
+        moves: vec![0.0, 100.0],
+        scope: Scope::This,
+        cutters: None,
+    })
+    .unwrap();
+    let wide = |boxes: &[(Id, (DVec3, DVec3))]| boxes.iter().map(|(_, b)| b.1.x).fold(f64::MIN, f64::max);
+    assert!((wide(&panels(&h, o)) - 700.0).abs() < 1e-6, "{:?}", panels(&h, o));
+    assert_eq!(panels(&h, o2), before, "the other copy's panels changed");
+    let d = h.document();
+    assert_eq!(d.generators().len(), 2);
+    let module = |occ: Id| d.resolve(&EntityPath::root(occ)).unwrap().component;
+    assert_ne!(module(o), module(o2));
+    assert_ne!(d.module_generator(module(o)), d.module_generator(module(o2)));
+}

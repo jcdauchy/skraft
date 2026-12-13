@@ -902,6 +902,9 @@ impl Document {
                 let made = self.parts_made_reached(&occs, &stretch);
                 let stretched = self
                     .stretch_tree(context, occurrences, frame, &stretch, *scope, &mut |doc, part, s| doc.stretch_part(part, s, solver))?;
+                if *scope == Scope::This {
+                    self.own_generators(context, &made)?;
+                }
                 self.stretch_sources(context, &made, solver)?;
                 if let (Some(cutters), [o]) = (cutters, &occurrences[..]) {
                     let component = self.module(self.context_of(context)?)?.occurrence(*o).ok_or(Error::NotFound(*o))?.component;

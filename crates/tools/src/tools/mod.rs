@@ -1491,9 +1491,13 @@ impl Cx<'_> {
         }
     }
 
-    /// How many occurrences of the part `path` names the scene shows (through copies of
-    /// modules too).
+    /// How many occurrences of the part or module `path` names the scene shows (through
+    /// copies of modules too).
     pub fn copies_shown(&self, path: &EntityPath) -> usize {
+        let Ok(o) = self.doc.resolve(path) else { return 0 };
+        if self.doc.module(o.component).is_ok() {
+            return self.doc.counts_in_model().get(&o.component).map_or(0, |n| *n as usize);
+        }
         let Ok((part, _, _)) = self.doc.resolve_part(path) else { return 0 };
         self.scene.placements().find(|(p, _)| *p == part).map_or(0, |(_, places)| places.len())
     }
