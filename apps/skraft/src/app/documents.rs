@@ -77,6 +77,8 @@ impl SkraftApp {
                     if let Some(board) = &view.board {
                         d.sheet.restore(d.editor.document().drawing(), board);
                     }
+                    // Its parts list's sort strategy; none: the user's defaults (decision 0081).
+                    d.parts_list.strategy = view.parts_sort.clone().map(skraft_model::cutlist::PartsSort::complete);
                 }
             }
             Err(_) => self.toasts.push(Note::info(t!("toast.too_many_documents", max = crate::docs::MAX_OPEN))),
@@ -421,7 +423,12 @@ impl SkraftApp {
         // The name offered: its tab's (its file's, else « Sans titre »), without the extension.
         let name = d.name();
         let name = name.strip_suffix(&format!(".{}", file::EXTENSION)).unwrap_or(&name).to_owned();
-        let view = FileView { workspace: Some(d.workspace.id.to_owned()), camera: Some(d.editor.camera.seen()), board: d.sheet.seen() };
+        let view = FileView {
+            workspace: Some(d.workspace.id.to_owned()),
+            camera: Some(d.editor.camera.seen()),
+            board: d.sheet.seen(),
+            parts_sort: d.parts_list.strategy.clone(),
+        };
         let saved = file::Saved { document: d.editor.document(), view: &view, thumbnail: d.thumbnail.as_deref() };
         file::save(id, saved, d.editor.history().revision(), path.as_deref(), &name, &self.inbox, &self.ctx);
     }

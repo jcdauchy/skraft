@@ -97,6 +97,9 @@ impl SkraftApp {
         let d = self.docs.active_mut()?;
         // A group without settings of its own: the user's defaults (decision 0067).
         let cutting = self.prefs.presets.mine::<skraft_model::cutting::CuttingSettings>(&d.editor.document().settings().units);
+        // A document without a sort strategy: the user's defaults (decision 0081).
+        d.parts_list.defaults =
+            self.prefs.presets.mine::<skraft_model::cutlist::PartsSort>(&d.editor.document().settings().units).complete();
         let (order, table) = (crate::kit::depth::FURNITURE, egui::Id::unique("stage_table"));
         // Risen from the bottom, over the docked cards and the steps bar.
         if sheet.is_some() {

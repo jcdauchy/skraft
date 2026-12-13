@@ -23,7 +23,7 @@ use skraft_packing::sheet::{Placement, RectItem, SheetStock};
 use skraft_packing::{Reason, Solution, Unplaced};
 use skraft_tools::Editor;
 
-use super::table::{Cell, Sort};
+use super::table::Cell;
 use crate::commands::Action;
 use crate::kit::paper::Canvas;
 use crate::kit::style::Tip;
@@ -226,7 +226,6 @@ pub fn show(
     solutions: &mut Solutions,
     units: &Units,
     defaults: &CuttingSettings,
-    sort: &mut Sort,
     hovered: &mut Option<Vec<skraft_model::EntityPath>>,
     actions: &mut Vec<Action>,
 ) {
@@ -257,7 +256,7 @@ pub fn show(
     let currency = doc.settings().currency.symbol().to_owned();
     let ctx = Ctx { group: &ordered, units, settings: &settings, currency: &currency, lit: None };
     match bins_of(&solved) {
-        Ok(bins) => browse(ui, bins.as_ref(), ctx, sort, hovered, actions),
+        Ok(bins) => browse(ui, bins.as_ref(), ctx, hovered, actions),
         Err(e) => {
             ui.weak(t!("parts_list.diagram.failed", error = e));
         }
@@ -504,7 +503,6 @@ fn browse(
     ui: &mut egui::Ui,
     bins: &dyn Bins,
     mut ctx: Ctx,
-    sort: &mut Sort,
     hovered: &mut Option<Vec<skraft_model::EntityPath>>,
     actions: &mut Vec<Action>,
 ) {
@@ -612,7 +610,7 @@ fn browse(
                 summary.show(ui, &ctx);
                 None
             }
-            i => detail(ui, bins, &ctx, &look, &sets[i - 1], &copy, large, sort, hovered, actions),
+            i => detail(ui, bins, &ctx, &look, &sets[i - 1], &copy, large, hovered, actions),
         })
         .inner;
     ui.data_mut(|d| d.insert_temp(lit_id, lit));
@@ -836,7 +834,6 @@ fn detail(
     set: &[usize],
     copy: &[Vec<usize>],
     scale: f32,
-    sort: &mut Sort,
     hovered: &mut Option<Vec<skraft_model::EntityPath>>,
     actions: &mut Vec<Action>,
 ) -> Option<RowKey> {
@@ -896,7 +893,7 @@ fn detail(
     }
     ui.add_space(12.0);
     let margin = egui::Margin::symmetric(TABLE_PAD as i8, 0);
-    egui::Frame::NONE.inner_margin(margin).show(ui, |ui| pieces(ui, bins, ctx, set, copy, sort, hovered, actions)).inner
+    egui::Frame::NONE.inner_margin(margin).show(ui, |ui| pieces(ui, bins, ctx, set, copy, hovered, actions)).inner
 }
 
 /// The parts of the bins `set`, a row per part, its quantity on one of them; hovered, its pieces
@@ -908,14 +905,14 @@ fn pieces(
     ctx: &Ctx,
     set: &[usize],
     copy: &[Vec<usize>],
-    sort: &mut Sort,
     hovered: &mut Option<Vec<skraft_model::EntityPath>>,
     actions: &mut Vec<Action>,
 ) -> Option<RowKey> {
     let (mut group, marks) = bin_group(bins, ctx, set, copy);
-    super::table::sort(&mut group.rows, *sort);
+    // In the strategy's order: its letters' (decision 0081).
+    group.rows.sort_by_key(|r| r.number);
     let marks = |r: &Row| marks.iter().find(|(k, _)| *k == r.key()).map(|(_, m)| m.clone()).unwrap_or_default();
-    super::table::pieces_block(ui, &group, &t!("parts_list.diagram.pieces"), ctx.units, sort, &marks, hovered, actions)
+    super::table::pieces_block(ui, &group, &t!("parts_list.diagram.pieces"), ctx.units, &marks, hovered, actions)
 }
 
 /// The parts of the bins `set` as a group of their own, a row per part, its quantity on one of

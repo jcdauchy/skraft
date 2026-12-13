@@ -627,6 +627,7 @@ impl SkraftApp {
             Action::OpenCutting(material, dim) => return self.open_cutting(material, dim),
             Action::PrintCutting(output) => return self.open_print(output, false),
             Action::PrintList(output) => return self.open_print(output, true),
+            Action::PartsOptions => return self.open_parts_options(),
             Action::EditMaterial(m) => return self.open_material(m),
             Action::EditComponent(c) => return self.open_component(c),
             Action::NewMaterial(family) => return self.new_material(family),
@@ -648,6 +649,7 @@ impl SkraftApp {
             | Action::OpenCutting(..)
             | Action::PrintCutting(_)
             | Action::PrintList(_)
+            | Action::PartsOptions
             | Action::EditMaterial(_)
             | Action::EditComponent(_)
             | Action::NewMaterial(_)

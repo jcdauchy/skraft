@@ -10,8 +10,112 @@ use std::sync::Arc;
 use glam::DVec3;
 use skraft_kernel::Solid;
 
+use serde::{Deserialize, Serialize};
+
 use crate::document::{ComponentKind, Document, EntityPath, Fit, Id, MaterialSpec, Spec, Std, StdDim};
 use crate::{FastMap, Source, Units};
+
+/// How the parts list sorts its groups and their rows, kept beside the document
+/// (docs/decisions/0081-parts-list-sort-strategy.md): each an ordered list of keys, the first
+/// deciding, the next ones between equals; equal on all, the model's order.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PartsSort {
+    pub groups: Vec<SortKey<GroupKey>>,
+    pub parts: Vec<SortKey<PartKey>>,
+}
+
+impl Default for PartsSort {
+    /// OpenCutList's: the groups by type and name, the widest and thickest first; the parts the
+    /// thickest, longest, widest and most numerous first, then by name.
+    fn default() -> Self {
+        let (up, down) = (true, false);
+        PartsSort {
+            groups: vec![
+                SortKey::new(GroupKey::Type, up),
+                SortKey::new(GroupKey::Name, up),
+                SortKey::new(GroupKey::Width, down),
+                SortKey::new(GroupKey::Thickness, down),
+            ],
+            parts: vec![
+                SortKey::new(PartKey::Thickness, down),
+                SortKey::new(PartKey::Length, down),
+                SortKey::new(PartKey::Width, down),
+                SortKey::new(PartKey::Quantity, down),
+                SortKey::new(PartKey::Name, up),
+            ],
+        }
+    }
+}
+
+impl PartsSort {
+    /// Each list with every key once, in its order: a key it lacks (an older file's, or one a
+    /// later version adds) appended ascending, a key repeated dropped.
+    pub fn complete(mut self) -> Self {
+        fn fill<K: Copy + PartialEq>(keys: &mut Vec<SortKey<K>>, all: &[K]) {
+            let mut seen: Vec<K> = Vec::new();
+            keys.retain(|k| {
+                let new = !seen.contains(&k.key);
+                seen.push(k.key);
+                new
+            });
+            for k in all {
+                if !seen.contains(k) {
+                    keys.push(SortKey::new(*k, true));
+                }
+            }
+        }
+        fill(&mut self.groups, &GroupKey::ALL);
+        fill(&mut self.parts, &PartKey::ALL);
+        self
+    }
+}
+
+/// A key of a sort and its direction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SortKey<K> {
+    pub key: K,
+    pub ascending: bool,
+}
+
+impl<K> SortKey<K> {
+    pub fn new(key: K, ascending: bool) -> Self {
+        SortKey { key, ascending }
+    }
+}
+
+/// What the groups are sorted by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GroupKey {
+    /// The material's type (solid wood, sheet, profile, generic).
+    Type,
+    /// The material's name.
+    Name,
+    /// The standard width: a profile's section's.
+    Width,
+    /// The standard thickness: a sheet's, solid wood's, a profile's section's.
+    Thickness,
+}
+
+impl GroupKey {
+    pub const ALL: [GroupKey; 4] = [GroupKey::Type, GroupKey::Name, GroupKey::Width, GroupKey::Thickness];
+}
+
+/// What a group's rows are sorted by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PartKey {
+    Thickness,
+    Length,
+    Width,
+    Quantity,
+    Name,
+}
+
+impl PartKey {
+    pub const ALL: [PartKey; 5] = [PartKey::Thickness, PartKey::Length, PartKey::Width, PartKey::Quantity, PartKey::Name];
+}
 
 /// A row: a part made, or a component bought, and where it is placed.
 #[derive(Clone, Debug, PartialEq)]
@@ -332,6 +436,24 @@ fn module_bounds(doc: &Document, module: Id, bounds: impl Fn(&Arc<Solid>) -> Opt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sort_strategy_holds_each_key_once() {
+        let s = PartsSort {
+            groups: vec![SortKey::new(GroupKey::Width, false), SortKey::new(GroupKey::Width, true)],
+            parts: vec![SortKey::new(PartKey::Name, false)],
+        }
+        .complete();
+        // The first of a key repeated kept, the keys lacking added ascending after the others.
+        assert_eq!(s.groups[0], SortKey::new(GroupKey::Width, false));
+        assert_eq!(
+            s.groups.iter().map(|k| k.key).collect::<Vec<_>>(),
+            [GroupKey::Width, GroupKey::Type, GroupKey::Name, GroupKey::Thickness]
+        );
+        assert_eq!(s.parts.len(), PartKey::ALL.len());
+        assert!(s.parts[1..].iter().all(|k| k.ascending));
+        assert_eq!(PartsSort::default().complete(), PartsSort::default());
+    }
     use crate::{Allowance2, History, MaterialKind, Operation, Primitive, Scope, TypeSpec};
 
     fn part_row<'a>(rows: &'a [Row], name: &str) -> &'a Row {

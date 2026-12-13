@@ -85,3 +85,12 @@ pub(crate) fn band_block(
     })
     .inner
 }
+
+/// A row's band, as a [`band_block`]'s, down the left edge of `row` (its first cell's outer rect,
+/// in a block without a band) over the frame's outline: the parts list's summary rows, each its
+/// group's category (docs/ui/parts-list.md).
+pub(crate) fn row_band(ui: &egui::Ui, row: egui::Rect, band: egui::Color32) {
+    let stroke = ui.visuals().widgets.noninteractive.bg_stroke.width;
+    let left = egui::Rect::from_min_max(egui::pos2(row.left() - stroke, row.top()), egui::pos2(row.left() + BAND, row.bottom()));
+    ui.painter().rect_filled(left, 0.0, band);
+}

@@ -965,6 +965,7 @@ parts_list:
   mirrored_print: "%{name} (mirrored)"
   print_tip: "Print the parts list"
   pdf_tip: "Export the parts list as PDF"
+  options_tip: "Parts list options"
   group:
     title: "%{material} / %{dim}"
     hide_tip: "Hide the group"
@@ -972,7 +973,8 @@ parts_list:
     edit_tip: "Edit the material “%{material}”"
     show_tip: "Show the group"
     off_tip: "Non-standard dimension"
-    bought: "Bought items"
+    bought: "Items to buy"
+    no_material: "Without material"
     off_thickness: "Non-standard thickness"
     off_section: "Non-standard section"
     add_thickness_tip: "Add the thickness %{dim} to the standards of “%{material}”"
@@ -2395,6 +2397,28 @@ error:
     unreadable: "unreadable preferences: %{error}"
     no_config_dir: "no configuration folder"
     no_browser_storage: "browser storage unavailable"
+
+parts_options:
+  title: "Options"
+  ok: "Apply"
+  tab_sort: "Sort"
+  groups: "Sort of the groups"
+  groups_note: "The properties break ties between the groups in this order; drag them to change it"
+  parts: "Sort of the parts"
+  parts_note: "The properties break ties between each group's parts in this order, and give their letters; drag them to change it"
+  ascending_tip: "Ascending: click to sort in descending order"
+  descending_tip: "Descending: click to sort in ascending order"
+  group_key:
+    type: "Material type"
+    name: "Material name"
+    width: "Standard width"
+    thickness: "Standard thickness"
+  part_key:
+    thickness: "Thickness"
+    length: "Length"
+    width: "Width"
+    quantity: "Quantity"
+    name: "Name"
 
 gallery:
   title: "$t(menu.debug.kit_gallery)"

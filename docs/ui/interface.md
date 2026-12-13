@@ -346,8 +346,12 @@ option whose value the kernel refuses: a taper too steep, a round too large, why
   notes ([Forms](#forms)), a number's unit in its field's frame (`FieldLook::unit`). Its lists of
   rows share one mould (`size.rs`, `list_frame`): **`size_list`**, sizes and their quantities
   (or none: a material's standards), and **`size_input`**, a size alone; **`std_attributes`**
-  (`attributes.rs`), values at standards, OpenCutList's editor; `move_row`, a row dragged applied
-  to the values behind the rows. **`choice_bar`**, the choice
+  (`attributes.rs`), values at standards, OpenCutList's editor; **`sort_list`** (`sort.rs`), a
+  sort's keys in their order, OpenCutList's sort strategy: each key one box across the list, its
+  grip, its name, its direction's button at its right end (`icons::SORT_ASCENDING`,
+  `SORT_DESCENDING`), the box dragged anywhere but on its button, none added nor taken out (no
+  « − » nor « + »: the rows the list's whole width); `move_row`, a row dragged applied to the
+  values behind the rows. **`choice_bar`**, the choice
   that commands a whole box, in its band: blocks of one width, each its icon and its label, the
   chosen one on the theme's dark (its text's ink in the dark theme), the others on the ground of
   a band's buttons (`style::on_band`), the blocks centred across the box, its label before them;
@@ -376,7 +380,8 @@ option whose value the kernel refuses: a taper too steep, a round too large, why
   band of a colour, if any, down its left edge (a group's category), its title row on a fainter ground
   closed by a line in the outline's colour, then its body, as wide as the frame (a table in it keeps its cell margin on its edges, `edge_margin`, so that its rows' hover and selection fills reach the frame: `egui_extras` paints none outside the table); its `BlockLook`: `Plain`, `Dimmed` (a group hidden: half opaque, its title
   alone), `Strong` (its title row on the theme's dark, the title bar's ground and text, `style::title_bar_colors`: the block heading the others), `StrongDimmed` (a `Strong` block hidden: half opaque, its title alone); the band against the title and the body, no gap; its title's right margin its top's and bottom's (a button at its right end as far from all three edges); a button in a title on the outlines' colour, a tone deeper than the band in the theme's hue, a little deeper hovered, the band's being a button's at rest (`style::buttons_on_band` and `style::on_band`, a modal box's band and a card's title too); the parts
-  list's groups and summary ([Parts list](parts-list.md)).
+  list's groups and summary ([Parts list](parts-list.md)). **`row_band`**, the band down a row
+  of its own in a block without one (the summary's rows, each its group's).
 - **The choices among values listed** (`choice.rs`): **`ChoiceList`**, the one drop-down list,
   framed as the fields (their ground, their outline telling hovered and open, their height),
   the value shown in it (« — » for none), the kit's chevron at its right end; its values in a

@@ -16,12 +16,12 @@ use crate::kit::widgets::color::{Rgb, color_box, paint_swatch};
 use crate::kit::widgets::{
     ActionBox, AttrEvent, AttrRow, AttrTexts, BlockLook, BoxAnswer, ChoiceList, Corners, Face, Field, FieldLook, Fold, FormField,
     FormValue, IconButton, Keycaps, LabelButton, Look, MenuEntry, MenuFace, ModalBox, PinEvent, PinItem, PinMenu, PinTexts, PresetMenu,
-    RENAMING, Segment, SizeEvent, SizeRow, SizeTexts, StdKey, TabStrip, TabsAlign, TabsGround, TextButton, Tick, TreeLine, badge,
-    badge_button, band_block, bar_menu, card_slide, card_title, choice_bar, choice_field, choice_item, command_item, confirm_buttons,
-    count_badge, cut_label, drop_up, form, form_columns, framed_field, info_mark, info_separator, key_toggle, keycaps, keypad,
-    linked_badge, linked_mark, live_area, live_field, live_link, option_button, picture_badge, pin_list, pin_menu, rename_field, segmented,
-    segmented_sized, size_input, size_list, start_rename, std_attributes, tick, tile_outline, tree_line, tree_row, unpin_menu, warning,
-    warning_box, warning_flag,
+    RENAMING, Segment, SizeEvent, SizeRow, SizeTexts, SortEvent, SortRow, SortTexts, StdKey, TabStrip, TabsAlign, TabsGround, TextButton,
+    Tick, TreeLine, badge, badge_button, band_block, bar_menu, card_slide, card_title, choice_bar, choice_field, choice_item, command_item,
+    confirm_buttons, count_badge, cut_label, drop_up, form, form_columns, framed_field, info_mark, info_separator, key_toggle, keycaps,
+    keypad, linked_badge, linked_mark, live_area, live_field, live_link, option_button, picture_badge, pin_list, pin_menu, rename_field,
+    segmented, segmented_sized, size_input, size_list, sort_list, start_rename, std_attributes, tick, tile_outline, tree_line, tree_row,
+    unpin_menu, warning, warning_box, warning_flag,
 };
 use crate::kit::{icons, overlay, search};
 
@@ -94,6 +94,8 @@ pub struct KitGallery {
     form_rows: Vec<[String; 2]>,
     /// The values at standards: each row's standard (none: the default), amount, unit.
     attributes: Vec<(Option<usize>, String, usize)>,
+    /// A sort's keys, each its name (one, two, three) and its direction.
+    sort_keys: Vec<(usize, bool)>,
     search: String,
     keypad: String,
     color: Rgb,
@@ -151,6 +153,7 @@ impl Default for KitGallery {
             form_list: 0,
             form_rows: vec![["2500".to_owned(), "4".to_owned()], ["1200".to_owned(), String::new()]],
             attributes: vec![(None, "12".to_owned(), 0), (Some(1), "15,5".to_owned(), 1)],
+            sort_keys: vec![(0, true), (1, false), (2, true)],
             search: String::new(),
             keypad: String::new(),
             color: [196, 152, 98],
@@ -624,6 +627,20 @@ fn fields(ui: &mut egui::Ui, g: &mut KitGallery) {
                 }
                 Some(SizeEvent::Move(from, to)) => crate::kit::widgets::move_row(&mut g.form_rows, from, to),
                 _ => {}
+            }
+        });
+    });
+    entry(ui, "sort_list · SortRow · SortTexts · SortEvent", |ui| {
+        block(ui, 4, |ui| {
+            let names = [t!("gallery.sample.one"), t!("gallery.sample.two"), t!("gallery.sample.three")];
+            let labels: Vec<&String> = g.sort_keys.iter().map(|(k, _)| &names[*k]).collect();
+            let rows: Vec<SortRow> =
+                g.sort_keys.iter().zip(&labels).map(|((_, ascending), label)| SortRow { label, ascending: *ascending }).collect();
+            let (up, down) = (t!("gallery.sample.tip"), t!("gallery.sample.long"));
+            match sort_list(ui, "gallery:sort", &SortTexts { ascending: &up, descending: &down }, &rows) {
+                Some(SortEvent::Move(from, to)) => crate::kit::widgets::move_row(&mut g.sort_keys, from, to),
+                Some(SortEvent::Flip(k)) => g.sort_keys[k].1 = !g.sort_keys[k].1,
+                None => {}
             }
         });
     });

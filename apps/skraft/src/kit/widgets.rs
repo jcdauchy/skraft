@@ -18,12 +18,13 @@ mod modal;
 mod preset;
 mod segmented;
 mod size;
+mod sort;
 mod tabs;
 mod tile;
 mod tree;
 
 pub(crate) use attributes::{AttrEvent, AttrRow, AttrTexts, StdKey, std_attributes};
-pub(crate) use block::{BlockLook, band_block};
+pub(crate) use block::{BlockLook, band_block, row_band};
 pub(crate) use button::{
     Confirm, IconButton, LabelButton, Look, MenuFace, OPTION_HEIGHT, TextButton, VEIL_RADIUS, bar_menu, confirm_buttons, menu_open,
     option_button, veil, warning_flag,
@@ -43,6 +44,7 @@ pub(crate) use modal::ModalParts;
 pub(crate) use preset::{ActionBox, BoxAnswer, BoxPart, PresetMenu};
 pub(crate) use segmented::{Segment, choice_bar, segmented, segmented_sized};
 pub(crate) use size::{Offered, SizeEvent, SizeRow, SizeTexts, move_row, size_input, size_list};
+pub(crate) use sort::{SortEvent, SortRow, SortTexts, sort_list};
 pub(crate) use tabs::{Corners, TAB_ROW_HEIGHT, TabStrip, TabsAlign, TabsGround, open_tab};
 pub(crate) use tile::{count_badge, tile_outline};
 pub(crate) use tree::{

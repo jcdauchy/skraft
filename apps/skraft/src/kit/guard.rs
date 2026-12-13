@@ -105,6 +105,8 @@ const NOT_IN_GALLERY: &[&str] = &[
     "band_color",
     "set_drag_ghost",
     "paint_drag_ghost",
+    // A `band_block`'s band, down a row of its own: shown by the parts list's summary.
+    "row_band",
 ];
 
 /// The names `kit/widgets.rs` gives: its re-exports and its own public items.

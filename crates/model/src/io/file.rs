@@ -87,6 +87,18 @@ pub struct FileView {
     /// The drawing's board; none: every sheet framed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub board: Option<SeenBoard>,
+    /// The parts list's sort; none: the user's defaults
+    /// (docs/decisions/0081-parts-list-sort-strategy.md). One that does not read is left out
+    /// alone, the rest of the view kept.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "lenient")]
+    pub parts_sort: Option<crate::cutlist::PartsSort>,
+}
+
+/// `T` when the value reads as one, else none: a part of the view that does not read (a key a
+/// later version added) loses only itself.
+fn lenient<'de, D: serde::Deserializer<'de>, T: serde::de::DeserializeOwned>(d: D) -> std::result::Result<Option<T>, D::Error> {
+    let value = serde_json::Value::deserialize(d)?;
+    Ok(serde_json::from_value(value).ok())
 }
 
 /// The 3D camera as a file keeps it. The file is untrusted: the editor checks it when it takes it.
