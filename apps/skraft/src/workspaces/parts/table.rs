@@ -1094,14 +1094,13 @@ fn block_title(
                 t!("parts_list.group.add_thickness_tip", dim = dim.clone().unwrap_or_default(), material = name),
             ),
         };
-        ui.label(egui::RichText::new(flag).color(ui.visuals().warn_fg_color).small());
+        // The warning and its « + », one zone (OpenCutList's).
         let spec = editor.document().material(*material).ok().and_then(|m| match &m.spec {
             Spec::Material { kind, .. } => Some(kind.with_standard(*std)),
             _ => None,
         });
-        if let Some(spec) = spec {
-            let add =
-                crate::kit::widgets::TextButton::new(t!("parts_list.group.add")).icon(crate::kit::icons::ADD).small().show(ui).tip(tip);
+        let add = crate::kit::widgets::warning_flag(ui, &flag, spec.is_some().then_some((crate::kit::icons::ADD, tip)));
+        if let (Some(add), Some(spec)) = (add, spec) {
             crate::kit::handles::publish(|| format!("parts_list_add:{k}"), add.rect);
             if add.clicked() {
                 actions.push(Action::Apply(Operation::SetMaterialSpec { material: *material, spec: TypeSpec::Material(spec) }));

@@ -61,9 +61,10 @@ placed, in which material, of which size, how many.
   repeated; « Calepinage… » at its right end for a sheet or a profile, frameless (a plain mini
   button) after the cutting diagram's icon. Its title row closed by a
   line in the outline's colour (`band_block`).
-  **Off standard** (`Fit::Off`): the dimension in the warning's colour, « Épaisseur non
-  standard » / « Section non standard », « Ajouter », which adds the dimension to the material's
-  standards (`Operation::SetMaterialSpec`). A material declaring none (`Fit::Undeclared`) groups
+  **Off standard** (`Fit::Off`): the dimension in the warning's colour, then one zone
+  (`warning_flag`, OpenCutList's): « Épaisseur non standard » / « Section non standard » and,
+  after a thin line, its « + », which adds the dimension to the material's standards
+  (`Operation::SetMaterialSpec`; handle `parts_list_add:<k>`). A material declaring none (`Fit::Undeclared`) groups
   by the real dimension, unflagged.
 - **Its table ruled, not striped**: a line under each row but the last (the block's frame
   closes it) and between the columns, in the outlines' colour, numbers off the right border, the

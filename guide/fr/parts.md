@@ -68,10 +68,10 @@ La dimension standard vient de la [catégorie de la matière](materials.md) : l'
 panneau, la section d'un profilé, l'épaisseur brute d'un bois massif (la plus petite qui couvre la
 pièce et sa surcote). Une pièce dont la dimension n'est pas dans la liste forme son propre groupe,
 marqué d'un triangle dans le « Récapitulatif ». Son titre écrit la dimension en couleur
-d'alerte, suivie d'« Épaisseur non standard » ou de « Section non standard » : le bouton
-« Ajouter » ajoute cette dimension aux standards de la matière.
+d'alerte, suivie d'« Épaisseur non standard » ou de « Section non standard » : le « + » au bout
+de cette alerte ajoute la dimension aux standards de la matière.
 
-![Le dessus, de 25, hors standard : « Ajouter » l'ajoute aux épaisseurs du panneau](../images/fr/parts-05-groups.png)
+![Le dessus, de 25, hors standard : le « + » l'ajoute aux épaisseurs du panneau](../images/fr/parts-05-groups.png)
 
 Un triangle devant le nom d'une pièce signale une épaisseur plus grande que sa largeur : ses axes
 sont sans doute à reprendre avec [Réorienter](reorient.md).
