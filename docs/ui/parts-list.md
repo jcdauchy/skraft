@@ -84,7 +84,8 @@ placed, in which material, of which size, how many.
   [the part's box](#a-parts-box), as a click on the row does. No material column: the block says it. A block narrower than its columns
   scrolls sideways on its own; on a phone or under a finger the whole list does, as wide as its
   widest block, the summary included ([Touch screens](touch.md#lists)).
-- **The summary first** (« Récapitulatif »), ruled as the blocks, without a band, its title row dark
+- **The summary first** (« Récapitulatif »), ruled as the blocks, each row its group's band
+  (`row_band`, its block's colour) but the totals', its title row dark
   (`BlockLook::Strong`: the theme's dark, the title bar's, as OpenCutList's dark summary), its eye
   before its title (`parts_list_summary_hide`): hidden, its title alone (`BlockLook::StrongDimmed`),
   and left out of the printed list. A row per group: its type in an untitled column of its own,

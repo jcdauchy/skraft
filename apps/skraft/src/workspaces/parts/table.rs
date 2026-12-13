@@ -982,9 +982,13 @@ fn summary(
                         let key = group_key(g);
                         let shown = !hidden.contains(&key);
                         let ink = |text: String| if shown { egui::RichText::new(text) } else { egui::RichText::new(text).weak() };
-                        // Its type's icon in a column of its own (OpenCutList's).
+                        // Its type's icon in a column of its own (OpenCutList's), its category's
+                        // band down its left edge, as its block's; faint while it is hidden.
                         row.col(|ui| {
                             grid(ui, clip, false, bottom);
+                            let fade = if shown { 1.0 } else { 0.5 };
+                            let cell = ui.max_rect() + ui.visuals().table.cell_margin;
+                            crate::kit::widgets::row_band(ui, cell, band(g.category).gamma_multiply(fade));
                             ui.with_layout(Layout::top_down(Align::Center), |ui| {
                                 ui.add_space(((ui.available_height() - KIND_SIDE) / 2.0).max(0.0));
                                 kind_mark(ui, editor, g, shown);

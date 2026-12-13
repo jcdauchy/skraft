@@ -24,7 +24,7 @@ mod tile;
 mod tree;
 
 pub(crate) use attributes::{AttrEvent, AttrRow, AttrTexts, StdKey, std_attributes};
-pub(crate) use block::{BlockLook, band_block};
+pub(crate) use block::{BlockLook, band_block, row_band};
 pub(crate) use button::{
     Confirm, IconButton, LabelButton, Look, MenuFace, OPTION_HEIGHT, TextButton, VEIL_RADIUS, bar_menu, confirm_buttons, menu_open,
     option_button, veil, warning_flag,

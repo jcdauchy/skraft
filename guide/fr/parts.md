@@ -59,7 +59,8 @@ En tête de liste, le « Récapitulatif » reprend chaque groupe sur une ligne :
 et ce qu'il faut acheter, la surface d'un panneau, le volume d'un bois massif, la longueur d'un
 profilé, surcotes comprises. Quand ses matières ont un [prix ou une masse
 volumique](materials.md), il donne aussi la masse et le coût de chaque groupe, et leur total.
-Chaque ligne commence par l'icône du type de sa matière, dans sa colonne, puis par sa couleur ;
+Chaque ligne est bordée de la couleur de sa catégorie, comme son tableau, et commence par
+l'icône du type de sa matière, dans sa colonne, puis par sa couleur ;
 le titre de chaque tableau les reprend après son œil. Un clic sur la ligne, ou
 sur sa flèche, amène à son tableau, qui s'éclaire un instant pour qu'on le repère ; un groupe
 masqué est d'abord montré de nouveau. Le crayon, sur la ligne ou dans la barre du calepinage,
