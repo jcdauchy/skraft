@@ -1,15 +1,34 @@
 //! Off-screen rendering: needs a GPU adapter (Metal on macOS); skipped when there is none.
 
+use std::sync::OnceLock;
+
 use glam::{DMat4, DVec3, Mat4};
 use skraft_kernel::Solid;
 
 use super::*;
 
+/// One adapter for the whole binary: the tests run side by side, and a graphics driver may hang
+/// when many instances are made and dropped at once (NVIDIA's Vulkan on Windows does).
+fn adapter() -> Option<&'static wgpu::Adapter> {
+    static ADAPTER: OnceLock<Option<wgpu::Adapter>> = OnceLock::new();
+    ADAPTER
+        .get_or_init(|| {
+            let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+            pollster::block_on(instance.request_adapter(&Default::default())).ok()
+        })
+        .as_ref()
+}
+
+/// The one device the tests draw on, for the reason [`adapter`] is one.
 fn device() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter = pollster::block_on(instance.request_adapter(&Default::default())).ok()?;
-    let required_features = adapter.features() & OPTIONAL_FEATURES;
-    pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { required_features, ..Default::default() })).ok()
+    static DEVICE: OnceLock<Option<(wgpu::Device, wgpu::Queue)>> = OnceLock::new();
+    DEVICE
+        .get_or_init(|| {
+            let adapter = adapter()?;
+            let required_features = adapter.features() & OPTIONAL_FEATURES;
+            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { required_features, ..Default::default() })).ok()
+        })
+        .clone()
 }
 
 /// Renders `frame` and reads the target back as RGBA8 rows.
@@ -2038,8 +2057,7 @@ fn missing_storage_buffers() {
 /// that many, and not on one that has one less.
 #[test]
 fn storage_buffers_per_stage_is_the_renderers() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let Ok(adapter) = pollster::block_on(instance.request_adapter(&Default::default())) else {
+    let Some(adapter) = adapter() else {
         eprintln!("no GPU adapter: skipped");
         return;
     };

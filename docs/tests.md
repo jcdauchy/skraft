@@ -45,6 +45,10 @@ fuzz shares its cases among 8 tests — or make it lighter. No doctests (`doctes
 crate): a doc example is not run; a test that has no test is turned off (`test = false`), an
 empty binary costing its build all the same.
 
+The rendering tests share one adapter and one device (`crates/render/src/tests.rs`): under
+`cargo test`, which runs a binary's tests side by side in one process, they hung now and then
+in NVIDIA's Vulkan driver on Windows when each test made its own.
+
 **Why** checks scoped by the diff: the tests run in 12 s, but a merge took tens of minutes
 when every one also built everything again, and translated the guide and made its images again
 for a change that touched neither. A finer scope (the crates changed and those using them)
