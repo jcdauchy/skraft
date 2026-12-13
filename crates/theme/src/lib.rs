@@ -65,11 +65,15 @@ pub struct Inks {
     pub axis_z: Rgba,
     pub free_line: Rgba,
     pub pick: Rgba,
+    /// What is selected or picked, as the view marks it (`Theme::selected`'s edges): the
+    /// outline a tool edits.
+    pub selection: Rgba,
 }
 
 impl Inks {
     /// For a light ground: deep enough to be read on it.
-    pub const LIGHT: Inks = Inks { tool: GUIDE_INK, axis_x: AXIS_X, axis_y: AXIS_Y, axis_z: AXIS_Z, free_line: FREE_LINE, pick: PICK };
+    pub const LIGHT: Inks =
+        Inks { tool: GUIDE_INK, axis_x: AXIS_X, axis_y: AXIS_Y, axis_z: AXIS_Z, free_line: FREE_LINE, pick: PICK, selection: SELECTION };
 
     /// For a dark ground: the same hues, light.
     pub fn dark() -> Inks {
@@ -80,11 +84,12 @@ impl Inks {
             axis_z: srgb(98, 150, 255),
             free_line: srgb(242, 104, 232),
             pick: srgb(255, 146, 52),
+            selection: srgb(70, 140, 255),
         }
     }
 
-    fn all(&self) -> [Rgba; 6] {
-        [self.tool, self.axis_x, self.axis_y, self.axis_z, self.free_line, self.pick]
+    fn all(&self) -> [Rgba; 7] {
+        [self.tool, self.axis_x, self.axis_y, self.axis_z, self.free_line, self.pick, self.selection]
     }
 }
 
@@ -385,6 +390,8 @@ pub const FREE_LINE: Rgba = [0.8, 0.05, 0.75, 1.0];
 pub const GUIDE_INK: Rgba = [0.05, 0.05, 0.08, 1.0];
 /// What a tool picked (a deep orange, for the same reason as [`AXIS_Y`]).
 pub const PICK: Rgba = [0.68, 0.127, 0.0, 1.0];
+/// What is selected or picked: the edges the view marks so (a saturated blue).
+pub const SELECTION: Rgba = [0.005, 0.035, 1.0, 1.0];
 
 impl Theme {
     /// The theme of `mode`, its interface in `palette`.
@@ -413,9 +420,9 @@ impl Theme {
             machining_opacity: 0.3,
             machining_failed: srgb(150, 20, 110),
             intersect: srgb(30, 160, 150),
-            selected: MarkColors { face: [0.05, 0.2, 1.0, 0.0], edge: [0.005, 0.035, 1.0, 1.0] },
+            selected: MarkColors { face: [0.05, 0.2, 1.0, 0.0], edge: SELECTION },
             hover: MarkColors { face: [0.07, 0.25, 1.0, 0.2], edge: [0.01, 0.1, 1.0, 0.75] },
-            picked: MarkColors { face: [0.05, 0.2, 1.0, 0.0], edge: [0.005, 0.035, 1.0, 1.0] },
+            picked: MarkColors { face: [0.05, 0.2, 1.0, 0.0], edge: SELECTION },
             picked_related: MarkColors { face: [0.05, 0.2, 1.0, 0.0], edge: [0.005, 0.035, 1.0, 0.4] },
             ghost: MarkColors { face: [0.1, 0.25, 1.0, 0.4], edge: [0.005, 0.035, 1.0, 1.0] },
             related: MarkColors { face: [1.0, 0.4, 0.02, 0.28], edge: [0.89, 0.17, 0.01, 0.65] },

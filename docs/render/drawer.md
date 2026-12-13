@@ -83,7 +83,7 @@ lengths' helpers written on it). A primitive may draw both its outline and its f
   units). No dashes are cut on the CPU.
 
 The tools' colours are in one place, `crates/tools/src/tools/mod.rs`: the inks (`INK`, `RED`,
-`GREEN`, `BLUE`, `MAGENTA`, `PICK`, which take the mode's), `WHITE`, `BLACK`, `GREY`; `axis_ink`
+`GREEN`, `BLUE`, `MAGENTA`, `PICK`, `SELECTION`, which take the mode's), `WHITE`, `BLACK`, `GREY`; `axis_ink`
 gives an axis' ink, `ink_along` that of the axis a direction runs along.
 
 ## Dimensions
@@ -151,8 +151,11 @@ fillet made smaller than its radius; hovered, it keeps its white.
   `shapes.rs` (in the scene, `x_ray`, dashed anchored), their measures `Pen::dimension`. Sampled curves (circles, fillets, arcs, the
   turned mirror) go through `Drawer::curve`. « Dessiner dans »'s container: two boxes, dotted
   (OCL's stipple) and its corners, both `shell_on_top`, the renderer choosing the front edges.
-- **Profile**: the outline bold (closed), its cap and sides, the fillet stubs, its grips, its
-  length (`length_always` for the grip taken's), its dashed measures `Pen::dimension`.
+- **Profile**: the outline bold (closed) in the selection's blue (`SELECTION`), its cap and
+  sides, the fillet stubs, its grips, its length (`length_always` for the grip taken's), its
+  dashed measures `Pen::dimension`. *Why:* first in the pick orange, which the magenta of its
+  grips stood too close to; the blue is the one the view gives what is selected, and the one
+  the Prism draws an outline on the ground in.
 - **Tape measure**: in the world's axes, the curve referred to (bold magenta over the scene, an
   arc as a curve; an axis bold in the scene), the measure or offset `x_ray` (plain where seen,
   translucent long dashes where hidden), its heads over the scene (`arrow_heads`), its length, its mark; its

@@ -2110,6 +2110,8 @@ pub const BLUE: [f32; 4] = skraft_theme::AXIS_Z;
 pub const MAGENTA: [f32; 4] = skraft_theme::FREE_LINE;
 /// The highlight colour of picked things.
 pub const PICK: [f32; 4] = skraft_theme::PICK;
+/// What is selected or picked, as the view marks it: the outline a tool edits.
+pub const SELECTION: [f32; 4] = skraft_theme::SELECTION;
 // The same in either mode.
 pub const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 pub const BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
