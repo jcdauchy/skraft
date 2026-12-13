@@ -21,6 +21,13 @@ impl Matcher {
     pub fn name<'a>(&self, names: impl IntoIterator<Item = &'a str>) -> bool {
         self.needle.is_empty() || names.into_iter().any(|n| fold(n).contains(&self.needle))
     }
+
+    /// Does each word typed stand in one of `names` (case and diacritics ignored)? « chêne 18 »:
+    /// an oak part named « … 18 », or one in « Chêne 18 ». Any, when none is typed.
+    pub fn words<'a>(&self, names: impl IntoIterator<Item = &'a str>) -> bool {
+        let names: Vec<String> = names.into_iter().map(fold).collect();
+        self.needle.split_whitespace().all(|w| names.iter().any(|n| n.contains(w)))
+    }
 }
 
 /// `s` folded for matching: lower case, the diacritics of Latin letters dropped (« Étagère » →
@@ -70,6 +77,15 @@ fn base(c: char) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_word_stands_in_one_name() {
+        let m = Matcher::new("  chene 18 ");
+        assert!(m.words(["Tablette 18", "Chêne massif"]), "each word in a name of its own");
+        assert!(!m.words(["Tablette 22", "Chêne massif"]), "a word missing");
+        assert!(Matcher::new("").words(["x"]), "nothing typed: all");
+        assert!(Matcher::new("ÉTA").words(["etagere"]), "case and accents ignored");
+    }
 
     #[test]
     fn names_match_without_case_nor_accents() {

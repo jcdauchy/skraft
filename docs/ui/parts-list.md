@@ -320,13 +320,30 @@ selects nothing.
   selected in the context edited (`selected_path`, `leads_to`) —, its quantity theirs, the groups,
   totals and diagrams theirs; a line says so above the summary (« Pièces de la sélection
   seulement »). A selection holding no part (a guide): the whole model. Built again when the
-  selection changes (`selection_key`). Each part keeps its whole model's letter
-  (`keep_letters`): its diagram the same letters as the whole list.
+  selection changes (`selection_key`). Each part keeps its whole model's letter (decision 0082).
 - **A row clicked opens [the part's box](#a-parts-box)**, as its pencil, the pencil lit while
   the row is hovered; **a row hovered marks its occurrences in the view**, as a navigator's row
   (`Editor::set_parts_hover`, `Action::HoverParts`).
 
 
+## Filtering
+
+[Decision 0082](../decisions/0082-parts-list-filter.md): **a search over the list**, the kit's
+`search::field` above it, not scrolled (handle `parts_list:search`; Escape or its ✕ clears it).
+
+- **What it keeps** (`Filter::keeps`, `search::Matcher::words`): the parts whose name or
+  material's name holds each word typed, case and accents ignored (« chene mont »: the oak
+  uprights); a group none of whose parts is left goes. Not by letter: one alone would find
+  every name holding it.
+- **It drives everything, as the selection does**: the summary, the totals, the print and the
+  cutting diagrams see the parts left; with a selection, both apply. A line says so above the
+  summary (« Pièces de la recherche seulement »); nothing left, « Aucune pièce ne correspond à
+  la recherche ».
+- **The letters are the whole model's** (`keep_letters`): the groups built and lettered over
+  every part first, the parts left then given theirs: a part keeps its letter whatever the
+  selection or the search leaves, on the list and its diagrams.
+- **For the session**, per document (`PartsListState::filter`), never in the file. A
+  structure (`Filter`): the text now, edges, badges and attributes with their features.
 ## A part's box
 
 A part's or a module's box ([decision 0069](../decisions/0069-resource-editors-in-modal-boxes.md),

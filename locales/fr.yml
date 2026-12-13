@@ -993,6 +993,8 @@ parts_list:
   empty: "Aucune pièce dans le modèle"
   # The 3D selection filters the list, as OpenCutList's (decision 0069).
   selection_only: "Pièces de la sélection seulement : rien de sélectionné, tout le modèle"
+  search_only: "Pièces de la recherche seulement : l'effacer pour tout le modèle"
+  search_empty: "Aucune pièce ne correspond à la recherche"
   row_edit_tip: "Modifier la pièce « %{part} »"
   summary: "Récapitulatif"
   diagram:
