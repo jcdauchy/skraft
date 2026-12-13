@@ -1699,6 +1699,11 @@ pub trait Tool {
     fn profile_body(&self, _cx: &Cx<'_>) -> Option<Id> {
         None
     }
+    /// The frame that profile is edited in, in the axes of the part (or composition) open:
+    /// its XY the profile's plane.
+    fn profile_frame(&self, _cx: &Cx<'_>) -> Option<DAffine3> {
+        None
+    }
     /// The options the bar shows (docs/ui/interface.md), labels as they read now.
     fn options(&self, _cx: &Cx<'_>) -> Vec<ToolOption> {
         Vec::new()

@@ -11290,3 +11290,125 @@ fn a_source_of_other_axes_opened_stands_where_it_is() {
     let b = crate::scene::transform_bounds(&e.axes_transform(), local);
     assert!(close(b.0, DVec3::ZERO) && close(b.1, DVec3::new(600.0, 400.0, 300.0)), "axes {b:?}");
 }
+
+/// A board, two holes grouped into a composition and a third hole beside them, the part open;
+/// a box far from it.
+fn board_with_composition() -> (Editor, Id, Id, Vec<Id>) {
+    use skraft_model::Sign;
+    let mut e = top_editor(Document::new());
+    draw_box(&mut e, DVec3::new(500.0, 0.0, 0.0), DVec3::new(600.0, 50.0, 0.0), "18");
+    let board = draw_box(&mut e, DVec3::ZERO, DVec3::new(200.0, 50.0, 0.0), "18");
+    let target = EntityPath::root(board);
+    let mut holes = Vec::new();
+    for x in [20.0, 40.0, 150.0] {
+        let drill = Primitive::Cylinder { origin: DVec3::new(x, 25.0, -5.0), radius: 4.0, height: 30.0 };
+        let op = Operation::AddBody {
+            target: target.clone(),
+            primitive: drill,
+            placement: glam::DAffine3::IDENTITY,
+            sign: Sign::Negative,
+            scope: Scope::All,
+        };
+        holes.push(e.apply(op).unwrap().unwrap().bodies[0]);
+    }
+    e.enter(board);
+    e.select(holes[..2].to_vec());
+    e.group_bodies();
+    let group = e.selection()[0];
+    e.select(Vec::new());
+    (e, board, group, holes)
+}
+
+fn set_display(e: &mut Editor, f: impl FnOnce(&mut skraft_model::Display)) {
+    let mut s = e.document().settings().clone();
+    f(&mut s.display);
+    e.apply(Operation::SetSettings(s)).unwrap();
+}
+
+#[test]
+fn hide_rest_of_part_around_a_profile_open() {
+    let (mut e, board, _, _) = board_with_composition();
+    let looks = |e: &Editor| {
+        let v = e.view();
+        // The part's bodies (the shapes are the other parts').
+        let mut l: Vec<(Look, bool)> =
+            v.batches.iter().flat_map(|(_, p)| p.iter().map(|p| (p.look, p.faded))).filter(|(look, _)| *look != Look::Shape).collect();
+        l.sort_by_key(|(look, faded)| (format!("{look:?}"), *faded));
+        l
+    };
+    // The hole beside the composition, seen from above through the board.
+    let ray = |e: &Editor| e.camera.ray(px(e, DVec3::new(150.0, 25.0, 18.0)), e.viewport_size());
+    e.input(ToolInput::DoubleClick { px: px(&e, DVec3::new(100.0, 10.0, 18.0)), mods: Modifiers::default() });
+    assert_eq!(e.tool_kind(), ToolKind::Profile);
+    let blank = e.profile_body().unwrap();
+    let piece = |e: &Editor| e.scene().pick_inferable(&ray(e), |_| true).map(|h| h.piece);
+    // Faded, the composition and the hole are drawn and inferred on: the hole's top first.
+    assert_eq!(looks(&e), vec![(Look::Blank, false), (Look::Tool, true), (Look::Tool, true)]);
+    assert!(matches!(piece(&e), Some(crate::scene::Piece::Tool(_))));
+    // Hidden: the profile alone, its outline — no body drawn nor inferred on, the open one
+    // neither.
+    set_display(&mut e, |d| d.hide_rest_of_part = true);
+    assert_eq!(e.profile_body(), Some(blank));
+    assert!(looks(&e).is_empty());
+    assert_eq!(piece(&e), None);
+    assert!(!bases_of(&e.view()).is_empty(), "its outline drawn");
+    // Zoom extents frames what is shown: the whole model while it is shown, the body alone
+    // with the rest of the model hidden too.
+    let framed = |e: &mut Editor| {
+        e.zoom_extents();
+        let (a, b) = (e.camera.project(DVec3::ZERO, e.viewport_size()), e.camera.project(DVec3::new(200.0, 50.0, 18.0), e.viewport_size()));
+        (b.unwrap() - a.unwrap()).length()
+    };
+    let wide = framed(&mut e);
+    set_display(&mut e, |d| d.hide_rest_of_model = true);
+    assert_eq!(e.open_part(), Some(board));
+    assert!(framed(&mut e) > 2.0 * wide, "{wide} {}", framed(&mut e));
+    // The body left, its part's bodies all shown again.
+    e.input(ToolInput::Key { key: Key::Escape, mods: Modifiers::default() });
+    assert_eq!(looks(&e), vec![(Look::Blank, false), (Look::Tool, false), (Look::Tool, false)]);
+    assert!(matches!(piece(&e), Some(crate::scene::Piece::Tool(_))));
+    // Opened again, the setting on: the rest hidden at once.
+    e.input(ToolInput::DoubleClick { px: px(&e, DVec3::new(100.0, 10.0, 18.0)), mods: Modifiers::default() });
+    assert_eq!(e.profile_body(), Some(blank));
+    assert!(looks(&e).is_empty());
+    assert_eq!(piece(&e), None);
+}
+
+#[test]
+fn hide_rest_of_part_around_a_composition_open() {
+    let (mut e, _, group, _) = board_with_composition();
+    e.enter(group);
+    // The shapes drawn, all faded: the board's around the composition, the far box's.
+    let shapes = |e: &Editor| {
+        let v = e.view();
+        let faded: Vec<bool> = v.batches.iter().flat_map(|(_, p)| p).filter(|p| p.look == Look::Shape).map(|p| p.faded).collect();
+        assert!(faded.iter().all(|f| *f));
+        faded.len()
+    };
+    assert_eq!(shapes(&e), 2);
+    // The rest of the model hidden: the far box; the board's shape, the rest of the part, stays.
+    set_display(&mut e, |d| d.hide_rest_of_model = true);
+    assert_eq!(shapes(&e), 1);
+    set_display(&mut e, |d| d.hide_rest_of_part = true);
+    assert_eq!(shapes(&e), 0);
+    // The rest of the part alone hidden: the far box comes back.
+    set_display(&mut e, |d| d.hide_rest_of_model = false);
+    assert_eq!(shapes(&e), 1);
+    // Framed: the composition's two holes.
+    set_display(&mut e, |d| d.hide_rest_of_model = true);
+    let (lo, hi) = e.scene().framed_bounds().unwrap();
+    assert!(lo.x > 10.0 && hi.x < 50.0, "{lo} {hi}");
+}
+
+#[test]
+fn standard_views_face_the_profile_open() {
+    let (mut e, _) = turned_leg_editor();
+    // The half profile lies on the ground; the turned body's Z, its axis, along Y.
+    e.standard_view(crate::camera::StandardView::Top);
+    assert!(e.camera.forward().dot(DVec3::NEG_Z) > 0.999, "{}", e.camera.forward());
+    // The part open, its own axes: the top view looks down its axis.
+    e.input(ToolInput::Key { key: Key::Escape, mods: Modifiers::default() });
+    assert_eq!(e.tool_kind(), ToolKind::Select);
+    e.standard_view(crate::camera::StandardView::Top);
+    assert!(e.camera.forward().dot(DVec3::NEG_Z) < 0.5, "{}", e.camera.forward());
+}

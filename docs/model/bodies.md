@@ -1,6 +1,6 @@
 ---
 status: built
-code: [crates/model/src/document/body.rs, crates/model/src/document/part.rs, crates/model/src/ops/bodies.rs, crates/model/src/weld.rs, crates/model/src/stretch.rs, crates/model/src/clipboard.rs, crates/kernel/src/engine.rs, crates/tools/src/editor/mod.rs, crates/tools/src/editor/selection.rs, crates/tools/src/scene.rs, crates/tools/src/tools/body_ghost.rs, apps/skraft/src/workspaces/common/cards.rs, apps/skraft/src/workspaces/common/cards/]
+code: [crates/model/src/document/body.rs, crates/model/src/document/part.rs, crates/model/src/ops/bodies.rs, crates/model/src/weld.rs, crates/model/src/stretch.rs, crates/model/src/clipboard.rs, crates/kernel/src/engine.rs, crates/tools/src/editor/mod.rs, crates/tools/src/editor/selection.rs, crates/tools/src/editor/view.rs, crates/tools/src/editor/navigation.rs, crates/tools/src/scene.rs, crates/tools/src/tools/body_ghost.rs, apps/skraft/src/workspaces/common/cards.rs, apps/skraft/src/workspaces/common/cards/]
 ---
 
 # Bodies: a part as positive and negative solids
@@ -808,3 +808,30 @@ module, Esc (or a click off the level's grey box) one up:
   part;
 - **the navigator stays as it is**: a double-click on a row renames it, its « Profil » row
   opens the body.
+
+**The rest of the part** — what lies in the open part outside the level open under it — is
+faded, as the rest of the model is outside the part; the document setting
+`display.hide_rest_of_part` (command `view.hide_rest_of_part`, « Masquer le reste de la
+pièce », ⇧W, off by default) hides it instead: neither drawn nor inferred on.
+- **A composition open**: the part's shape around it is hidden; its bodies stay, drawn and
+  inferred on.
+- **A body open** (its profile edited): no body is drawn nor inferred on, the open one
+  neither — its outline and grips alone, the profile seen as a drawing in 2D.
+- **The part open alone**: nothing to hide, every body being its level.
+- `display.hide_rest_of_model` stays the part's surroundings', the part's shape around a
+  composition no longer included. Both together, zoom extents and the standard views frame
+  what is left: the composition's bodies, the open body's box (`Editor::framed_bounds`,
+  `DisplayScene::framed_bounds`); `DisplayScene::bounds` stays the whole part's, which the
+  projection's depth needs.
+- **How**: the scene knows the level whose surroundings are hidden (`scene::Level`,
+  `DisplayScene::set_rest_of_part_hidden`), the recipe's pieces inferred on following it;
+  it follows the active tool, a body being open while the Profile tool edits it
+  (`Editor::sync_rest_of_part`, at each scene sync and each change of tool). The plain
+  pick (`DisplayScene::pick`: navigation, paint) still sees the part's shape.
+- **Why**: two settings, not one hiding everything outside the level open: editing a profile
+  often wants the part's other bodies (a machining to snap to) without the rest of the model,
+  or the reverse.
+
+**The standard views face the profile open**: with a body open, they are taken in the frame
+its profile is edited in (`Tool::profile_frame`: the body's, a turned body's XZ plane made its
+XY), « Dessus » looking straight at the outline, whatever the body's placement in the part.

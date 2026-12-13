@@ -192,6 +192,7 @@ impl Editor {
         self.tool = Box::new(MoveTool::carrying(self.selection.clone(), from, op));
         self.clear_locks();
         self.reference = None;
+        self.sync_rest_of_part();
     }
 
     /// Is a paste carried at the cursor?
@@ -215,6 +216,7 @@ impl Editor {
         self.carry = None;
         self.tool = tools::make(previous);
         self.clear_locks();
+        self.sync_rest_of_part();
     }
 
     /// Nothing under way and the tool at its first step.

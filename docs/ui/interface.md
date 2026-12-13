@@ -305,7 +305,8 @@ In `apps/skraft/src/kit/widgets.rs`:
   frameless, lit while its menu is open (`menu_open`), its menu in the app's style.
 - **`pin_menu`**, the menus choosing what a bar shows (the ribbon's groups, the ▾ of the view
   bar and of the quick tools; `pin_list` in a submenu): each command's row and its pin, all
-  rows one width so the pins line up, a line above a row starting a section (`separated`); a row run closes the menu, a pin clicked leaves it open;
+  rows one width so the pins line up (the widest row's as drawn the frame before, at least
+  240 points: a menu's first frame is a sizing pass), a line above a row starting a section (`separated`); a row run closes the menu, a pin clicked leaves it open;
   a checked row is lit, or a check box column shows the toggles' states (the view bar's); no
   tip on a row (it would say its label again); the note under them wraps within the rows'
   width, never widening the menu. Handles: `pin_menu:<command>` a row's, `pin_menu` the open

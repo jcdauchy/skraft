@@ -54,6 +54,22 @@ Les arrondis restent tangents quoi qu'on tire : un congé est un rayon porté pa
 un arc posé une fois pour toutes. Une courbe en S, une doucine, est un zigzag de coins arrondis :
 tirer un de ses coins la garde lisse.
 
+## Voir le profil seul
+
+Le profil s'affiche sur le dessous de la pièce, les autres solides de la pièce estompés autour.
+Pour le voir seul, à plat :
+
+- « Masquer le reste de la pièce » (Maj+W), dans le ▾ de la barre de vue, ne laisse que le
+  contour et ses poignées : ni le solide, ni les autres solides de la pièce ;
+- « Dessus », dans les « Vues standard », se place face au profil, quelle que soit la façon
+  dont la pièce est posée ; avec la « Projection parallèle », on le voit comme un dessin.
+
+![Le profil seul, vu de dessus](../images/fr/profile-03-alone.png)
+
+Avec « Masquer le reste du modèle » en plus, le « Zoom étendu » cadre le solide seul. Le
+réglage reste actif pour les profils suivants ; Maj+W de nouveau rend le reste.
+Voir [La vue](view.md#masquer-le-reste).
+
 ## Taper les cotes
 
 Les valeurs s'écrivent dans les « Mesures » pendant qu'une poignée est tenue, et Entrée les

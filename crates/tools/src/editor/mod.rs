@@ -670,10 +670,32 @@ impl Editor {
         let display = &self.history.document().settings().display;
         self.scene.set_active(active, display.hide_rest_of_model);
         self.scene.set_xray(display.xray);
+        self.sync_rest_of_part();
         self.update_node_raw();
         self.scene.set_hovered_body(self.navigator_body_now().filter(|h| h.profile.is_none()).map(|h| h.solid));
         self.scene.sync(self.history.document());
         self.request_meshes();
+    }
+
+    /// The level open in the part whose surroundings the scene hides, the rest of the part
+    /// hidden: a body (its profile edited), or a composition. It follows the active tool (a
+    /// body is open while the Profile tool edits it): brought up to date with the document and
+    /// whenever the tool changes.
+    pub(super) fn sync_rest_of_part(&mut self) {
+        let hidden = self.history.document().settings().display.hide_rest_of_part && self.open_part.is_some();
+        let level = match (self.profile_body(), self.open_composition.is_empty()) {
+            _ if !hidden => None,
+            (Some(_), _) => Some(crate::scene::Level::Profile),
+            (None, false) => Some(crate::scene::Level::Composition),
+            (None, true) => None,
+        };
+        self.scene.set_rest_of_part_hidden(level);
+    }
+
+    /// Is the rest of the part hidden around a body open (its profile edited): its outline
+    /// alone shown?
+    pub(super) fn profile_alone(&self) -> bool {
+        self.document().settings().display.hide_rest_of_part && self.profile_body().is_some()
     }
 
     /// The parts made beside the one a generator's source is open through: those of the
@@ -1469,6 +1491,7 @@ impl Editor {
         if self.drag_click.is_some() {
             self.drag_click = Some(DragClick::Dropped);
         }
+        self.sync_rest_of_part();
     }
 
     /// Feeds the active tool. Esc goes back one step of the tool; at its first step, it does
@@ -2303,6 +2326,7 @@ impl Editor {
                 self.set_tool(ToolKind::Profile);
                 self.tool = Box::new(tools::profile::ProfileTool::of_body(body));
                 self.clear_selection();
+                self.sync_rest_of_part();
             }
             Command::Exit => self.exit(),
             Command::LeaveGenerator(px) => {

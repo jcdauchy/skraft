@@ -23,8 +23,8 @@ pointer, as the quick tools' card
 ## The commands
 
 The standard views (one button opening their menu), zoom extents, perspective / parallel (lit in
-perspective), X-ray, hide the rest of the model, section, grid, axes, guides, silhouettes, show
-hidden. Pinned by default: views, zoom extents, perspective, X-ray, hide the rest of the model,
+perspective), X-ray, hide the rest of the model, hide the rest of the part, section, grid, axes,
+guides, silhouettes, show hidden. Pinned by default: views, zoom extents, perspective, X-ray, hide the rest of the model,
 section. The Materials panel is not in it: a panel, not a view setting (`view.materials`, from
 the command palette or a shortcut, shows it).
 
@@ -57,7 +57,7 @@ every command: there is no View menu, the title bar and the macOS menu bar havin
 
 ## X-ray and hide the rest are the document's
 
-`display.xray` joins `display.hide_rest_of_model` ([Display](../render/display.md); X-ray in
+`display.xray` joins `display.hide_rest_of_model` and `display.hide_rest_of_part` ([Display](../render/display.md); X-ray in
 [Rendering and look](../render/look.md)): saved with the document, one per tab, undone as the
 other display settings. `Editor::set_xray` applies a `SetSettings`; the scene takes
 `display.xray` in `sync_scene`.
@@ -76,5 +76,6 @@ tools' (`pins.rs`: `pinned` / `toggle` / `move_to` and the drag, `pins::reorder`
 `Action::ViewMove` / `QuickMove`), a toggle's row with its check box (`style::menu_check`, the
 menus' check column), pinned or not. `Action::ViewPin(id)` → preference `view_bar`. Handles
 `view_bar:<command>`, `view_bar:more` ([Control protocol](../control-protocol.md)). Icon
-`hide_rest` (a cube, another dashed behind it); `icons::command` knows the view toggles. Texts
+`hide_rest` (a cube, another dashed behind it), `hide_rest_part` (a small block inside a dashed
+one); `icons::command` knows the view toggles. Texts
 `view_bar.*`.

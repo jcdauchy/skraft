@@ -227,11 +227,17 @@ pub(crate) fn pin_menu<'a>(response: &egui::Response, menu: &PinMenu, items: imp
 /// A pin menu's content, in a menu opened otherwise (a submenu).
 pub(crate) fn pin_list(ui: &mut egui::Ui, items: &[PinItem], checks: bool, texts: &PinTexts) -> Option<PinEvent> {
     let mut event = None;
+    // The rows one width, the widest one's as drawn the frame before (a menu's first frame is
+    // a sizing pass, not shown), at least `PIN_ROW_WIDTH`: the pins in one column.
+    let key = ui.scope_id().with("pin_row_width");
+    let width = ui.ctx().data(|d| d.get_temp::<f32>(key)).unwrap_or(PIN_ROW_WIDTH).max(PIN_ROW_WIDTH);
+    let mut widest = PIN_ROW_WIDTH;
     for item in items {
         if item.separated {
             ui.separator();
         }
-        let (run, pin) = pin_row(ui, item, checks, texts);
+        let (run, pin) = pin_row(ui, item, checks, texts, width);
+        widest = widest.max(run.rect.width());
         if run.clicked() && item.runs {
             event = Some(PinEvent::Run(item.id));
             ui.close();
@@ -240,6 +246,7 @@ pub(crate) fn pin_list(ui: &mut egui::Ui, items: &[PinItem], checks: bool, texts
             event = Some(PinEvent::Pin(item.id));
         }
     }
+    ui.ctx().data_mut(|d| d.insert_temp(key, widest));
     // The note wraps within the rows' width: the rows set the menu's, never the note.
     let width = ui.min_rect().width();
     ui.separator();
@@ -266,13 +273,13 @@ pub(crate) fn unpin_menu(response: &egui::Response, texts: &PinTexts, more: Opti
     unpin
 }
 
-/// The least width of a pin row's button, the same in every pin menu: the pins line up in a
-/// column the longest label still fits before.
+/// The least width of a pin row's button, the same in every pin menu; a menu's rows all take
+/// the widest one's, so that the pins line up in a column.
 const PIN_ROW_WIDTH: f32 = 240.0;
 
 /// A row and its pin, side by side: the row's response (no tip: it would say its label again),
 /// and whether the pin was clicked.
-fn pin_row(ui: &mut egui::Ui, row: &PinItem, checks: bool, texts: &PinTexts) -> (egui::Response, bool) {
+fn pin_row(ui: &mut egui::Ui, row: &PinItem, checks: bool, texts: &PinTexts, width: f32) -> (egui::Response, bool) {
     ui.horizontal(|ui| {
         let ink = ui.visuals().text_color();
         let image = row.icon.clone().map(|icon| egui::Image::new(icon).fit_to_exact_size(egui::vec2(16.0, 16.0)).tint(ink));
@@ -286,7 +293,7 @@ fn pin_row(ui: &mut egui::Ui, row: &PinItem, checks: bool, texts: &PinTexts) -> 
         // Lit when checked, but a check box tells a toggle's state.
         let selected = !checks && row.checked == Some(true);
         // Always a shortcut, if empty: it pushes the label to the left (else centred).
-        let button = button.selected(selected).min_size(egui::vec2(PIN_ROW_WIDTH, 22.0)).shortcut_text(row.shortcut.unwrap_or(""));
+        let button = button.selected(selected).min_size(egui::vec2(width, 22.0)).shortcut_text(row.shortcut.unwrap_or(""));
         let run = ui.add_enabled(row.enabled, button);
         crate::kit::handles::publish_enabled(|| format!("pin_menu:{}", row.id), run.rect, row.enabled);
         // Pinned: a filled pin in the accent; unpinned: a faint outline.

@@ -44,6 +44,7 @@ common:
   guides: "Guides"
   silhouettes: "Silhouettes"
   hide_rest_of_model: "Masquer le reste du modèle"
+  hide_rest_of_part: "Masquer le reste de la pièce"
   hide: "Masquer"
   show: "Afficher"
   show_all: "Tout afficher"
@@ -170,6 +171,7 @@ menu:
     # the session).
     xray: "Rayon X"
     hide_rest_of_model: "$t(common.hide_rest_of_model)"
+    hide_rest_of_part: "$t(common.hide_rest_of_part)"
     # Draws what the user hid, faded (and lets it be picked).
     show_hidden: "Voir les éléments masqués"
     show_all: "$t(common.show_all)"
@@ -731,6 +733,8 @@ prefs:
     silhouettes_tip: "Le contour apparent des faces courbes"
     hide_rest_of_model: "$t(common.hide_rest_of_model)"
     hide_rest_of_model_tip: "En éditant une pièce ou un module, le reste du modèle est masqué plutôt qu'estompé"
+    hide_rest_of_part: "$t(common.hide_rest_of_part)"
+    hide_rest_of_part_tip: "En éditant un profil ou une composition, le reste de la pièce est masqué plutôt qu'estompé"
     units: "Unités"
     lengths: "Longueurs"
     decimals: "Décimales"
