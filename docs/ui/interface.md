@@ -346,8 +346,12 @@ option whose value the kernel refuses: a taper too steep, a round too large, why
   notes ([Forms](#forms)), a number's unit in its field's frame (`FieldLook::unit`). Its lists of
   rows share one mould (`size.rs`, `list_frame`): **`size_list`**, sizes and their quantities
   (or none: a material's standards), and **`size_input`**, a size alone; **`std_attributes`**
-  (`attributes.rs`), values at standards, OpenCutList's editor; `move_row`, a row dragged applied
-  to the values behind the rows. **`choice_bar`**, the choice
+  (`attributes.rs`), values at standards, OpenCutList's editor; **`sort_list`** (`sort.rs`), a
+  sort's keys in their order, OpenCutList's sort strategy: each key one box across the list, its
+  grip, its name, its direction's button at its right end (`icons::SORT_ASCENDING`,
+  `SORT_DESCENDING`), the box dragged anywhere but on its button, none added nor taken out (no
+  « − » nor « + »: the rows the list's whole width); `move_row`, a row dragged applied to the
+  values behind the rows. **`choice_bar`**, the choice
   that commands a whole box, in its band: blocks of one width, each its icon and its label, the
   chosen one on the theme's dark (its text's ink in the dark theme), the others on the ground of
   a band's buttons (`style::on_band`), the blocks centred across the box, its label before them;

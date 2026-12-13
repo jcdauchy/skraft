@@ -52,7 +52,8 @@ d'un panneau ensemble, celles de 22 à part. Chaque groupe a son propre tableau,
 la couleur de sa catégorie. Son titre donne la matière et sa dimension (CP Bouleau / 18). Ses
 colonnes sont celles de sa catégorie : l'épaisseur d'un panneau et la
 section d'un profilé sont dans le titre, un profilé n'a que sa longueur, un article acheté que sa
-quantité. Les articles achetés, puis les pièces sans matière, viennent à la fin.
+quantité. Ils se suivent dans l'ordre du [tri](#trier) ; les pièces sans matière, puis les
+articles achetés, viennent à la fin.
 
 En tête de liste, le « Récapitulatif » reprend chaque groupe sur une ligne : son nombre de pièces
 et ce qu'il faut acheter, la surface d'un panneau, le volume d'un bois massif, la longueur d'un
@@ -184,11 +185,29 @@ la même échelle.
 
 ## Trier
 
-Un clic sur le titre d'une colonne trie les lignes de chaque groupe par elle, un second clic dans
-l'autre sens. Une petite flèche à côté du titre dit lequel. Les noms se rangent de A à Z, les
-nombres du plus grand au plus petit.
+La roue dentée, au bout de la barre de titre de la liste, ouvre ses « Options ». Leur onglet
+« Tri » règle l'ordre des groupes et celui des pièces de chaque groupe, comme dans
+OpenCutList :
 
-![Trié par quantité : les tablettes en tête](../images/fr/parts-03-sorted.png)
+- « Tri des groupes » : « Type de la matière », « Nom de la matière », « Largeur standard »,
+  « Épaisseur standard » ;
+- « Tri des pièces » : « Épaisseur », « Longueur », « Largeur », « Quantité », « Nom ».
+
+La première propriété de la liste range, les suivantes départagent les égales. Glisser une
+propriété la déplace ; le bouton au bout de sa case la trie dans l'autre sens, croissant ou
+décroissant. Au départ, les groupes vont par type et par nom, les plus épais d'abord, et les
+pièces des plus épaisses, longues et larges aux plus fines. Les dimensions se comparent telles
+qu'elles s'affichent : une épaisseur de 18,0004 vaut 18 quand le document montre les millimètres
+entiers. Les pièces sans matière, puis les articles achetés, restent en dernier.
+
+Les lettres des pièces suivent cet ordre : A est la première pièce de son groupe, dans la liste,
+à l'impression et sur les calepinages. Les titres des colonnes ne trient pas.
+
+« Valider » applique le tri au document : il est enregistré avec lui, sans compter comme une
+modification qu'on annule. Les « Préréglages » gardent des tris pour les reprendre, et « Mes
+valeurs par défaut » est celui des nouveaux documents.
+
+![Les options de la liste : le tri des groupes et celui des pièces](../images/fr/parts-03-sort.png)
 
 ## La liste d'une sélection
 

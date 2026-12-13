@@ -1054,6 +1054,7 @@ parts_list:
   mirrored_print: "%{name} (miroir)"
   print_tip: "Imprimer la liste des pièces"
   pdf_tip: "Exporter la liste des pièces en PDF"
+  options_tip: "Options de la liste des pièces"
   group:
     title: "%{material} / %{dim}"
     hide_tip: "Masquer le groupe"
@@ -2613,6 +2614,28 @@ error:
 
 # The kit's gallery (docs/ui/interface.md#the-kits-gallery): every widget of the kit in its
 # states, under the call drawing it. The samples are what the widgets show.
+parts_options:
+  title: "Options"
+  ok: "Valider"
+  tab_sort: "Tri"
+  groups: "Tri des groupes"
+  groups_note: "Les propriétés départagent les groupes dans cet ordre ; les glisser pour le changer"
+  parts: "Tri des pièces"
+  parts_note: "Les propriétés départagent les pièces de chaque groupe dans cet ordre, et en donnent les lettres ; les glisser pour le changer"
+  ascending_tip: "Croissant : cliquer pour trier de façon décroissante"
+  descending_tip: "Décroissant : cliquer pour trier de façon croissante"
+  group_key:
+    type: "Type de la matière"
+    name: "Nom de la matière"
+    width: "Largeur standard"
+    thickness: "Épaisseur standard"
+  part_key:
+    thickness: "Épaisseur"
+    length: "Longueur"
+    width: "Largeur"
+    quantity: "Quantité"
+    name: "Nom"
+
 gallery:
   title: "$t(menu.debug.kit_gallery)"
   tab:

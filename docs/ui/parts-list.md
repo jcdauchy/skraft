@@ -49,10 +49,10 @@ placed, in which material, of which size, how many.
   a part's dimension matched to its material's standards (`MaterialSpec::standard`), within
   the document's precision (half its last decimal shown: 17.98 is 18 at no decimal): a sheet by
   its thickness, a profile by its section either way round, solid wood by the smallest rough
-  thickness covering the part's plus its thickness allowance; a generic material, one group. The
-  materials by name, each by its dimension; then the components bought (« Articles achetés »),
-  then the parts without material. A part whose size is not known yet goes by its material
-  alone.
+  thickness covering the part's plus its thickness allowance; a generic material, one group. In
+  the [sort strategy](#sorting)'s order; then the parts without material (« Aucun »), then the
+  components bought (« Articles achetés »), last. A part whose size is not known yet goes by its
+  material alone.
 - **A block per group**, as OpenCutList's cut list (one table per group, not one table of
   foldable rows): the kit's `band_block`, its left band the group's category's colour
   (OpenCutList's: solid wood green, sheet amber, profile pink, bought dark grey, generic and none
@@ -111,19 +111,40 @@ placed, in which material, of which size, how many.
   its row in the summary weak with a struck eye; per document, for the session
   (`PartsListState::hidden`). **Why:** OpenCutList's, a group set aside rather than folded; it
   will leave the group out of exports and prints.
-- **Sorted** within each group by a column's header: a click sorts by it (names and materials ascending, numbers
-  descending), a second click the other way; the chevron beside the header says which. Equal
-  rows by name; no material last. By name at first. Names and materials compare as the
-  navigator's names ([Sorting](interface.md#sorting), `NameKey`): case and accents ignored,
-  numbers as numbers (« Pièce#2 » before « Pièce#10 »).
-- **Kept** per document (`Doc::parts_list`: the sort, the groups hidden, the groups for the history's revision —
+- **Sorted** by the document's strategy ([Sorting](#sorting)); the headers sort nothing.
+- **Kept** per document (`Doc::parts_list`: the strategy, the groups hidden, the groups for the history's revision —
   built again while a shape is not known yet).
+
+## Sorting
+
+[Decision 0081](../decisions/0081-parts-list-sort-strategy.md), OpenCutList's sort strategy:
+
+- **Two strategies** (`cutlist::PartsSort`), each an ordered list of keys, each ascending or
+  descending: the groups' (« Type de la matière », « Nom de la matière », « Largeur standard »,
+  « Épaisseur standard ») and the parts' within each group (« Épaisseur », « Longueur »,
+  « Largeur », « Quantité », « Nom »). The first key decides, the next ones between equals;
+  equal on all, the model's order. By default OpenCutList's: the groups by type and name, the
+  widest and thickest first; the parts the thickest, longest, widest and most numerous first,
+  then by name. The parts without material, then the bought items, stay last.
+- **Lengths compared as shown**, rounded to the document's last decimal (`arrange`): a part
+  18.0004 thick is 18 thick, and the next key decides. Names compare as the navigator's
+  ([Sorting](interface.md#sorting), `NameKey`): case and accents ignored, numbers as numbers.
+- **The letters follow it** (`Row::number`, set by `arrange`): A the first row of its group, on
+  the list, its print and the cutting diagrams, whose lists of parts are in that order too.
+- **Kept beside the document** (`FileView::parts_sort`, its file's `view.json`): changing it
+  neither modifies the document nor is undone; written at the next save. A document without one
+  follows the user's defaults (« Mes valeurs par défaut »).
+- **Set in « Options »** (the gear at the list's title bar's right end, `parts_list:options`;
+  `parts/dialogs/options.rs`), an action box of [Presets and action boxes](presets.md): its
+  « Tri » tab, each strategy a section, its keys in a `sort_list` two thirds of the box's width,
+  centred, each key a box dragged into its place, its direction's button at its right end;
+  « Valider » sets the document's strategy, « Préréglages » keep it (`parts_sort`).
 
 ## The cut list and the diagrams' settings, in the model
 
 The rows and their groups — their standards, totals, masses and costs — are computed by the
 model (`skraft_model::cutlist`: `rows`, `groups`, in the order their first rows come), which
-the list shows, sorting the groups by name for display, and from which the cutting diagrams are
+the list shows, sorted by its strategy ([Sorting](#sorting)), and from which the cutting diagrams are
 built ([decision 0066](../decisions/0066-cutting-plans-in-the-parts-list.md)). A group's diagram
 settings (`skraft_model::cutting::CuttingSettings`: spacing, margin, stages, first cuts, offcuts
 to keep, the formats offered and their quantities, the offcuts on the shelf, and how the diagram is

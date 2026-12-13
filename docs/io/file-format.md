@@ -38,12 +38,14 @@ model.skraft
   model.skraft document.json`.
 - **`view.json`** (`FileView`): how the file was last seen, not part of the document — the
   workspace it was shown in ([Workspaces](../ui/workspaces.md#the-documents-workspace)), the 3D
-  camera, and the drawing's active sheet and board camera ([Drawing](../ui/drawing.md)). Written
+  camera, the drawing's active sheet and board camera ([Drawing](../ui/drawing.md)), and the
+  parts list's sort strategy ([Parts list](../ui/parts-list.md#sorting)). Written
   at each save, beside the document, never in its history: changing it neither modifies the
   document nor is undone, so a view changed and closed without saving is not kept. Absent when
   it holds nothing (`Document::to_file` writes none); missing or unreadable, it never fails an
   opening (`Document::file_view`: the defaults). A camera that cannot be one is ignored, the
-  model or the board then framed whole; a sheet that is gone is left out.
+  model or the board then framed whole; a sheet that is gone is left out; a sort strategy that
+  does not read (a key of a later version) is left out alone, the user's defaults then followed.
 - **The B-reps**: one entry each, SolidCore's record as JSON (its own `version`: the geometry
   schema). An entry's name is 128 bits of the BLAKE3 hash of that JSON: a solid used twice is
   stored once. `breps/` holds those the document is made of — the solids of the leaf bodies

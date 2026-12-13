@@ -100,7 +100,8 @@ pub(crate) fn std_attributes(
     let count = rows.len();
     let fixed = usize::from(rows.first().is_some_and(|r| r.key.is_none()));
     // Without standards, only the default: no « + ».
-    let look = ListLook { add: texts.add, remove: texts.remove, none: None, fixed, addable: !keys.is_empty(), help: texts.help };
+    let look =
+        ListLook { add: texts.add, remove: texts.remove, none: None, fixed, addable: !keys.is_empty(), removable: true, help: texts.help };
     // The grip and the standard across the labels' column, then the room to the fields.
     let key_width = (labels - GRIP - LABEL_GAP).max(40.0);
     let mut event = None;

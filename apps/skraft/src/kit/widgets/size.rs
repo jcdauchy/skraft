@@ -97,7 +97,15 @@ pub(crate) fn size_list(
     let mut event = None;
     let count = rows.len();
     let more = offered.as_ref().is_none_or(|o| !o.sizes.is_empty());
-    let look = ListLook { add: texts.add, remove: texts.remove, none: Some(texts.none), fixed: 0, addable: true, help: texts.help };
+    let look = ListLook {
+        add: texts.add,
+        remove: texts.remove,
+        none: Some(texts.none),
+        fixed: 0,
+        addable: true,
+        removable: true,
+        help: texts.help,
+    };
     let framed = list_frame(ui, id, count, more, &look, |ui, k, width, grip| {
         let (e, grip) = size_field(ui, id, k, width, texts, offered.as_ref(), &mut rows[k], (true, grip && sortable));
         let add = e == Some(SizeEvent::Add);
@@ -152,6 +160,8 @@ pub(super) struct ListLook<'a> {
     pub(super) fixed: usize,
     /// Whether rows can be added at all: else no « + » (values at standards, none being any).
     pub(super) addable: bool,
+    /// Whether its rows can be taken out: else no « − » (a sort's keys, all always there).
+    pub(super) removable: bool,
     /// What the list is for, under a « ? » in the last column: on its first row when it does not
     /// move (a default), else beside « + » (empty: none).
     pub(super) help: &'a str,
@@ -179,7 +189,9 @@ pub(super) fn list_frame(
     mut row: impl FnMut(&mut egui::Ui, usize, f32, bool) -> RowOut,
 ) -> Option<Framed> {
     let mut event = None;
-    let width = (ui.available_width() - TOOLS).max(60.0);
+    // No « − » nor « + »: the rows as wide as the list.
+    let tools = if look.removable || look.addable { TOOLS } else { 0.0 };
+    let width = (ui.available_width() - tools).max(60.0);
     ui.scope(|ui| {
         // Every room its own: the rows' parts laid edge to edge, the rows `GAP` apart.
         ui.spacing_mut().item_spacing = egui::vec2(0.0, GAP);
@@ -219,6 +231,9 @@ pub(super) fn list_frame(
                     if k == 0 {
                         help(ui, look.help);
                     }
+                    return;
+                }
+                if !look.removable {
                     return;
                 }
                 let r = IconButton::new(icons::MINUS, TOOL, 12.0).look(Look::Framed).untabbed().show(ui).tip(look.remove);

@@ -197,9 +197,16 @@ fn a_file_keeps_how_it_was_seen_beside_the_document() {
         frame: glam::DMat3::IDENTITY,
     };
     let board = SeenBoard { sheet: Some(Id(7)), presentation: Some(Id(3)), pan: glam::DVec2::new(10.0, -20.0), zoom: 1.5 };
-    let seen = FileView { workspace: Some("cut_list".into()), camera: Some(camera), board: Some(board) };
+    let sort = crate::cutlist::PartsSort::default();
+    let seen = FileView { workspace: Some("cut_list".into()), camera: Some(camera), board: Some(board), parts_sort: Some(sort) };
     let file = doc.to_file_seen(&seen).unwrap();
     assert_eq!(Document::file_view(&file), seen);
+    // A sort that does not read (a key of a later version) is left out alone.
+    let mut entries = unzip(&file);
+    let mut json: serde_json::Value = serde_json::from_slice(&entries["view.json"]).unwrap();
+    json["parts_sort"]["parts"][0]["key"] = "badges".into();
+    entries.insert("view.json".into(), serde_json::to_vec(&json).unwrap());
+    assert_eq!(Document::file_view(&rezip(&entries)), FileView { parts_sort: None, ..seen.clone() });
     // The document reads as without it.
     assert_eq!(Document::from_file(&file).unwrap(), doc);
     // Unreadable or not a ZIP: the default, never an error.

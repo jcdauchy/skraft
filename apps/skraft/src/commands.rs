@@ -537,6 +537,8 @@ pub enum Action {
     /// The parts list as shown, printed or written as a PDF: its box first
     /// (docs/io/printing.md#the-parts-list).
     PrintList(crate::workspaces::parts::dialogs::print::Output),
+    /// The parts list's options' box: its sort strategy (docs/decisions/0081-parts-list-sort-strategy.md).
+    PartsOptions,
     /// Export the document's materials (`.skraftmat`): one, or all (`None`); import some
     /// (docs/io/file-format.md).
     ExportMaterials(Option<Id>),
