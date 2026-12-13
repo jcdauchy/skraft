@@ -320,10 +320,12 @@ selects nothing.
   selected in the context edited (`selected_path`, `leads_to`) —, its quantity theirs, the groups,
   totals and diagrams theirs; a line says so above the summary (« Pièces de la sélection
   seulement »). A selection holding no part (a guide): the whole model. Built again when the
-  selection changes (`selection_key`).
+  selection changes (`selection_key`). Each part keeps its whole model's letter
+  (`keep_letters`): its diagram the same letters as the whole list.
 - **A row clicked opens [the part's box](#a-parts-box)**, as its pencil, the pencil lit while
   the row is hovered; **a row hovered marks its occurrences in the view**, as a navigator's row
   (`Editor::set_parts_hover`, `Action::HoverParts`).
+
 
 ## A part's box
 
