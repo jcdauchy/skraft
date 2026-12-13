@@ -70,6 +70,8 @@ pub const COMMANDS: &[Command] = &[
     c("file.import", || ellipsis(t!("menu.file.import")), M::File, Some("Cmd+I")),
     // The export box: a format, the model or the selection (docs/io/export.md).
     c("file.export", || ellipsis(t!("menu.file.export")), M::File, Some("Cmd+E")),
+    // Full size drawings of the parts, on as many sheets as they take (docs/io/printing.md#parts-at-scale).
+    c("file.print_scale", || ellipsis(t!("menu.file.print_scale")), M::File, None),
     c("file.save", || t!("menu.file.save"), M::File, Some("Cmd+S")),
     c("file.save_as", || ellipsis(t!("menu.file.save_as")), M::File, Some("Cmd+Shift+S")),
     // The shown document's tab (docs/ui/file-tabs.md).

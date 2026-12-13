@@ -6,4 +6,5 @@ pub(crate) mod cards;
 pub(crate) mod dialogs;
 pub(crate) mod object_menu;
 pub(crate) mod occurrence_name;
+pub(crate) mod selection_rows;
 pub(crate) mod viewport;

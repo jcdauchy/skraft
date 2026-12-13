@@ -210,6 +210,7 @@ pub fn command(id: &str) -> Option<ImageSource<'static>> {
         "drawing.frame_view" => VIEW_ISO,
         "drawing.export_pdf" => EXPORT,
         "drawing.print" => PRINT,
+        "file.print_scale" => PRINT,
         "drawing.tool_text" => SHEET_TEXT,
         "drawing.tool_rect" => SHEET_RECT,
         "drawing.tool_circle" => SHEET_CIRCLE,

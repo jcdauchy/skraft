@@ -268,6 +268,10 @@ impl SkraftApp {
                 self.open_export();
                 true
             }
+            "file.print_scale" => {
+                self.open_print_scale();
+                true
+            }
             "file.save" | "file.save_as" => {
                 self.save(id == "file.save_as");
                 true

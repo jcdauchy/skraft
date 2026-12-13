@@ -271,15 +271,9 @@ impl PartsListState {
             let mut rows = rows(doc, |shape| scene.bounds_of(shape).or_else(|| shape.vertex_bounds()));
             // The selection's parts only, as OpenCutList's list of a selection: each row its
             // occurrences selected; a selection holding none, the whole model.
-            let chosen: Vec<Row> = rows
-                .iter()
-                .filter_map(|r| {
-                    let paths: Vec<EntityPath> = r.paths.iter().filter(|p| selected_path(editor, p)).cloned().collect();
-                    (!paths.is_empty()).then(|| Row { paths, ..r.clone() })
-                })
-                .collect();
-            self.filtered = !chosen.is_empty();
-            if self.filtered {
+            let chosen = crate::workspaces::common::selection_rows::selected(editor, &rows);
+            self.filtered = chosen.is_some();
+            if let Some(chosen) = chosen {
                 rows = chosen;
             }
             let mut groups = groups(doc, rows, tolerance(&doc.settings().units));
@@ -291,24 +285,6 @@ impl PartsListState {
         }
         self.groups.as_ref().map_or(&[], |(_, _, _, groups)| groups)
     }
-}
-
-/// Is the occurrence `p` (from the root) selected: picked at any depth, itself or a module
-/// above it, or under an occurrence selected in the context edited?
-fn selected_path(editor: &Editor, p: &EntityPath) -> bool {
-    let context = editor.context();
-    let (selection, deep) = (editor.selection(), editor.deep_selection());
-    // The occurrence of the context's module a part is placed under: the next one of its
-    // chain after the context's.
-    let under = p.occurrences.starts_with(context).then(|| p.occurrences.get(context.len()).copied().unwrap_or(p.entity));
-    deep.iter().any(|d| leads_to(d, p)) || under.is_some_and(|id| selection.contains(&id))
-}
-
-/// Does the path `d` lead to `p`: `p` itself, or a module above it (a level of its path
-/// picked in the tree drop-up)?
-fn leads_to(d: &EntityPath, p: &EntityPath) -> bool {
-    let chain = |e: &EntityPath| e.occurrences.iter().copied().chain([e.entity]).collect::<Vec<_>>();
-    chain(p).starts_with(&chain(d))
 }
 
 /// What the list's filter depends on: the context, the selection in it and at any depth.
@@ -1297,16 +1273,6 @@ fn block_table(
 mod tests {
     use super::*;
     use skraft_model::{EntityPath, Id};
-
-    #[test]
-    fn a_part_is_selected_by_its_path_or_a_module_above_it() {
-        let part = EntityPath::new(vec![Id(1), Id(2)], Id(3));
-        assert!(leads_to(&part, &part));
-        assert!(leads_to(&EntityPath::new(vec![Id(1)], Id(2)), &part), "its module, from the drop-up");
-        assert!(leads_to(&EntityPath::root(Id(1)), &part), "the module at the top");
-        assert!(!leads_to(&EntityPath::new(vec![Id(1)], Id(4)), &part), "another branch");
-        assert!(!leads_to(&EntityPath::new(vec![Id(1), Id(2), Id(3)], Id(5)), &part), "below it");
-    }
 
     #[test]
     fn a_total_is_its_number_and_its_unit() {

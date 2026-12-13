@@ -26,6 +26,86 @@ pub trait Canvas {
     /// A text laid out, its top left at `at`, turned by `angle` (radians, clockwise on the
     /// screen) about it.
     fn galley(&mut self, at: Pos2, galley: Arc<Galley>, color: Color32, angle: f32);
+    /// `picture` stretched over `at`, what of it lies within `clip`.
+    fn picture(&mut self, picture: &Picture, at: Rect, clip: Rect);
+}
+
+/// The longest side of a picture's texture (pixels).
+const MOST_ON_SCREEN: u32 = 1400;
+
+/// `rgba`, `size` pixels, half as large each way, each pixel the mean of four.
+fn halve(rgba: &[u8], size: [u32; 2]) -> (Vec<u8>, [u32; 2]) {
+    let (w, h) = (size[0] as usize, size[1] as usize);
+    let half = [w / 2, h / 2];
+    let mut out = Vec::with_capacity(half[0] * half[1] * 4);
+    for y in 0..half[1] {
+        let (top, under) = (&rgba[2 * y * w * 4..], &rgba[(2 * y + 1) * w * 4..]);
+        for x in 0..half[0] {
+            for k in 0..4 {
+                let i = 2 * x * 4 + k;
+                let sum = u16::from(top[i]) + u16::from(top[i + 4]) + u16::from(under[i]) + u16::from(under[i + 4]);
+                out.push((sum / 4) as u8);
+            }
+        }
+    }
+    (out, [half[0] as u32, half[1] as u32])
+}
+
+/// A picture drawn on a [`Canvas`]: its pixels for paper, its texture for the screen.
+pub struct Picture {
+    /// Width and height, pixels.
+    size: [u32; 2],
+    /// RGBA, rows top first, colours straight.
+    rgba: Vec<u8>,
+    texture: egui::TextureHandle,
+}
+
+impl Picture {
+    pub fn new(ctx: &egui::Context, size: [u32; 2], rgba: Vec<u8>) -> Picture {
+        // The screen's smaller: the GPU does not average a picture far larger than it shows it,
+        // and its thin edges would break into dots.
+        let (mut small, mut at) = (std::borrow::Cow::Borrowed(&rgba), size);
+        while at[0].max(at[1]) > MOST_ON_SCREEN && at[0] >= 2 && at[1] >= 2 {
+            let (halved, half) = halve(&small, at);
+            (small, at) = (std::borrow::Cow::Owned(halved), half);
+        }
+        let image = egui::ColorImage::from_rgba_unmultiplied([at[0] as usize, at[1] as usize], &small);
+        let texture = ctx.load_texture("paper_picture", image, egui::TextureOptions::LINEAR);
+        Picture { size, rgba, texture }
+    }
+
+    fn show(&self, painter: &egui::Painter, at: Rect, clip: Rect) {
+        let uv = Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0));
+        painter.with_clip_rect(clip.intersect(painter.clip_rect())).image(self.texture.id(), at, uv, Color32::WHITE);
+    }
+
+    /// The pixels under `clip` when stretched over `at`, and where they go; none when `clip`
+    /// misses it.
+    fn cut(&self, at: Rect, clip: Rect) -> Option<([u32; 2], Vec<u8>, Rect)> {
+        let seen = at.intersect(clip);
+        if !seen.is_positive() || !at.is_positive() {
+            return None;
+        }
+        let [w, h] = self.size;
+        let pixel = vec2(at.width() / w as f32, at.height() / h as f32);
+        let x0 = (((seen.min.x - at.min.x) / pixel.x).floor().max(0.0) as u32).min(w);
+        let y0 = (((seen.min.y - at.min.y) / pixel.y).floor().max(0.0) as u32).min(h);
+        let x1 = (((seen.max.x - at.min.x) / pixel.x).ceil().max(0.0) as u32).min(w);
+        let y1 = (((seen.max.y - at.min.y) / pixel.y).ceil().max(0.0) as u32).min(h);
+        if x1 <= x0 || y1 <= y0 {
+            return None;
+        }
+        let mut out = Vec::with_capacity((x1 - x0) as usize * (y1 - y0) as usize * 4);
+        for y in y0..y1 {
+            let row = (y * w) as usize * 4;
+            out.extend_from_slice(&self.rgba[row + x0 as usize * 4..row + x1 as usize * 4]);
+        }
+        let to = Rect::from_min_max(
+            at.min + vec2(x0 as f32 * pixel.x, y0 as f32 * pixel.y),
+            at.min + vec2(x1 as f32 * pixel.x, y1 as f32 * pixel.y),
+        );
+        Some(([x1 - x0, y1 - y0], out, to))
+    }
 }
 
 /// A text placed by its line's box at `pos`, as `egui::Painter::text`: where it went.
@@ -52,6 +132,10 @@ pub fn ink_of(galley: &Galley) -> Rect {
 }
 
 impl Canvas for egui::Painter {
+    fn picture(&mut self, picture: &Picture, at: Rect, clip: Rect) {
+        picture.show(self, at, clip);
+    }
+
     fn layout(&self, text: String, font: FontId, color: Color32) -> Arc<Galley> {
         self.layout_no_wrap(text, font, color)
     }
@@ -80,7 +164,8 @@ impl Canvas for egui::Painter {
 /// Points (PDF units) per millimetre.
 pub const PT_PER_MM: f32 = 72.0 / 25.4;
 
-/// A paper's size in millimetres, portrait: A4, A3, US Letter.
+/// A paper's size in millimetres, portrait: the office's (A4, A3, US Letter), and the larger
+/// and American ones a part's drawing at scale is printed on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Paper {
@@ -88,10 +173,18 @@ pub enum Paper {
     A4,
     A3,
     Letter,
+    A2,
+    A1,
+    Legal,
+    Tabloid,
 }
 
 impl Paper {
+    /// The office's: what a table or a diagram is printed on.
     pub const ALL: [Paper; 3] = [Paper::A4, Paper::A3, Paper::Letter];
+
+    /// Every one of them, what a drawing at scale is printed on.
+    pub const EVERY: [Paper; 7] = [Paper::A4, Paper::A3, Paper::A2, Paper::A1, Paper::Letter, Paper::Legal, Paper::Tabloid];
 
     /// Its width and height, portrait (millimetres).
     pub fn mm(self) -> [f32; 2] {
@@ -99,6 +192,10 @@ impl Paper {
             Paper::A4 => [210.0, 297.0],
             Paper::A3 => [297.0, 420.0],
             Paper::Letter => [215.9, 279.4],
+            Paper::A2 => [420.0, 594.0],
+            Paper::A1 => [594.0, 841.0],
+            Paper::Legal => [215.9, 355.6],
+            Paper::Tabloid => [279.4, 431.8],
         }
     }
 
@@ -115,7 +212,84 @@ impl Paper {
             Paper::A4 => "A4",
             Paper::A3 => "A3",
             Paper::Letter => "Letter",
+            Paper::A2 => "A2",
+            Paper::A1 => "A1",
+            Paper::Legal => "Legal",
+            Paper::Tabloid => "Tabloid",
         }
+    }
+}
+
+/// « 1:10 », « 2:1 »: paper over real.
+pub fn scale_label(scale: f64) -> String {
+    let n = |v: f64| if (v - v.round()).abs() < 1e-9 { format!("{}", v.round()) } else { format!("{v:.3}") };
+    if scale >= 1.0 { format!("{}:1", n(scale)) } else { format!("1:{}", n(1.0 / scale)) }
+}
+
+/// A [`Canvas`] on egui's painter, moved and scaled: a page shown small on the screen. What it
+/// takes is in the page's points; texts are laid out again at the size shown, so they stay sharp.
+pub struct Fitted {
+    painter: egui::Painter,
+    origin: Pos2,
+    scale: f32,
+}
+
+impl Fitted {
+    /// The page's origin at `origin` on the screen, `scale` screen points per page point.
+    pub fn new(painter: egui::Painter, origin: Pos2, scale: f32) -> Fitted {
+        Fitted { painter, origin, scale }
+    }
+
+    fn at(&self, p: Pos2) -> Pos2 {
+        self.origin + p.to_vec2() * self.scale
+    }
+
+    fn pen(&self, stroke: Stroke) -> Stroke {
+        Stroke::new(stroke.width * self.scale, stroke.color)
+    }
+}
+
+/// Under it, a text shown is a blur: left out (screen points).
+const LEAST_TEXT: f32 = 2.0;
+
+impl Canvas for Fitted {
+    fn picture(&mut self, picture: &Picture, at: Rect, clip: Rect) {
+        let shown = |r: Rect| Rect::from_min_max(self.at(r.min), self.at(r.max));
+        picture.show(&self.painter, shown(at), shown(clip));
+    }
+
+    fn layout(&self, text: String, font: FontId, color: Color32) -> Arc<Galley> {
+        self.painter.layout_no_wrap(text, font, color)
+    }
+
+    fn rect(&mut self, r: Rect, fill: Color32, stroke: Stroke) {
+        let r = Rect::from_min_max(self.at(r.min), self.at(r.max));
+        self.painter.rect(r, 0.0, fill, self.pen(stroke), egui::StrokeKind::Middle);
+    }
+
+    fn line(&mut self, points: &[Pos2], stroke: Stroke) {
+        let points = points.iter().map(|p| self.at(*p)).collect();
+        self.painter.add(egui::Shape::line(points, self.pen(stroke)));
+    }
+
+    fn dashed(&mut self, points: &[Pos2], stroke: Stroke, dash: f32, gap: f32) {
+        let points: Vec<Pos2> = points.iter().map(|p| self.at(*p)).collect();
+        // No shorter than a screen point, or the dashes are without number.
+        let (dash, gap) = ((dash * self.scale).max(1.0), (gap * self.scale).max(1.0));
+        self.painter.extend(egui::Shape::dashed_line(&points, self.pen(stroke), dash, gap));
+    }
+
+    fn galley(&mut self, at: Pos2, galley: Arc<Galley>, color: Color32, angle: f32) {
+        let mut job = (*galley.job).clone();
+        for section in &mut job.sections {
+            section.format.font_id.size *= self.scale;
+            if section.format.font_id.size < LEAST_TEXT {
+                return;
+            }
+        }
+        let shown = self.painter.layout_job(job);
+        let at = self.at(at);
+        egui::Painter::add(&self.painter, egui::epaint::TextShape::new(at, shown, color).with_angle(angle));
     }
 }
 
@@ -220,6 +394,14 @@ impl PdfCanvas<'_, '_> {
 }
 
 impl Canvas for PdfCanvas<'_, '_> {
+    fn picture(&mut self, picture: &Picture, at: Rect, clip: Rect) {
+        let Some(([w, h], rgba, to)) = picture.cut(at, clip) else { return };
+        let Some(size) = krilla::geom::Size::from_wh(to.width(), to.height()) else { return };
+        self.surface.push_transform(&Transform::from_translate(to.min.x, to.min.y));
+        self.surface.draw_image(krilla::image::Image::from_rgba8(rgba, w, h), size);
+        self.surface.pop();
+    }
+
     fn layout(&self, text: String, font: FontId, color: Color32) -> Arc<Galley> {
         self.ctx.fonts_mut(|f| f.layout(text, font, color, f32::INFINITY))
     }
@@ -480,6 +662,20 @@ pub(crate) mod tests {
         assert!((widths.iter().sum::<f32>() - 400.0).abs() < 0.01, "{widths:?}");
         assert!(widths[1] < widths[2], "a column as wide as its widest text");
         assert_eq!(table.height(3), 4.0 * TABLE_ROW);
+    }
+
+    #[test]
+    fn a_sheet_takes_its_part_of_a_picture() {
+        let ctx = context();
+        // 4 × 2 pixels over 40 × 20 points; a clip over its right half.
+        let picture = Picture::new(&ctx, [4, 2], (0..32).collect());
+        let at = Rect::from_min_size(Pos2::ZERO, vec2(40.0, 20.0));
+        let clip = Rect::from_min_max(pos2(25.0, 0.0), pos2(100.0, 100.0));
+        let (size, rgba, to) = picture.cut(at, clip).unwrap();
+        assert_eq!((size, to), ([2, 2], Rect::from_min_max(pos2(20.0, 0.0), pos2(40.0, 20.0))));
+        assert_eq!(rgba[..8], [8, 9, 10, 11, 12, 13, 14, 15]);
+        assert!(picture.cut(at, clip.translate(vec2(100.0, 0.0))).is_none());
+        assert_eq!(halve(&[0, 0, 0, 0, 4, 4, 4, 4, 8, 8, 8, 8, 12, 12, 12, 12], [2, 2]), (vec![6; 4], [1, 1]));
     }
 
     #[test]

@@ -403,6 +403,34 @@ impl Viewport {
         Some((pw, ph, px))
     }
 
+    /// `parts` (per definition, their placements) seen by `camera`, edges drawn, on white, `size`
+    /// pixels: the picture printed at scale (docs/io/printing.md#parts-at-scale).
+    #[allow(clippy::too_many_arguments)]
+    pub fn parts_picture(
+        &mut self,
+        frame: &eframe::Frame,
+        doc: u64,
+        editor: &Editor,
+        theme: &Theme,
+        parts: Vec<(skraft_model::Id, Vec<(glam::DAffine3, Seen)>)>,
+        camera: (DMat4, glam::Mat4),
+        size: [u32; 2],
+        ppp: f32,
+    ) -> Option<(u32, u32, Vec<u8>)> {
+        let wanted = crate::workspaces::drawing::sheet::Wanted {
+            slot: (skraft_model::Id(0), None),
+            size,
+            camera,
+            parts,
+            lines: None,
+            images: Default::default(),
+            clear: false,
+            edges: true,
+            stamp: 0,
+        };
+        self.picture_rgba(frame, doc, editor, theme, &wanted, ppp)
+    }
+
     /// Draws document `doc`, edited by `editor`, and feeds it the view's input; `typed` is the
     /// text typed in the measurements box (shown in the lengths it is for).
     #[allow(clippy::too_many_arguments)]

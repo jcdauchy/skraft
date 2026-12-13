@@ -177,6 +177,7 @@ page is in a part and every heading's French is its keys'.
 ### Liste des pièces · `ribbon.workspace.parts`
 
 - [La liste des pièces](fr/parts.md) · [The parts list](en/parts.md)
+- [Imprimer à l'échelle](fr/print-scale.md)
 
 ### Mise en plan · `ribbon.workspace.drawing`
 

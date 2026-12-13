@@ -77,6 +77,8 @@ pub struct SkraftApp {
     cutting: Option<crate::workspaces::parts::dialogs::cutting::Dialog>,
     /// The box before the cutting diagram shown is printed (docs/io/printing.md).
     print_cutting: Option<crate::workspaces::parts::dialogs::print::Dialog>,
+    /// The box printing parts at scale (docs/io/printing.md#parts-at-scale).
+    print_scale: Option<crate::workspaces::common::dialogs::scale_print::Dialog>,
     /// A material's box open (docs/decisions/0069-resource-editors-in-modal-boxes.md).
     material_box: Option<crate::workspaces::common::dialogs::material::Dialog>,
     component_box: Option<crate::workspaces::common::dialogs::component::Dialog>,
@@ -369,6 +371,7 @@ impl SkraftApp {
             naming: None,
             export: None,
             print_cutting: None,
+            print_scale: None,
             cutting: None,
             material_box: None,
             component_box: None,
@@ -642,6 +645,7 @@ impl eframe::App for SkraftApp {
         self.export_dialog(&ctx);
         self.cutting_dialog(&ctx);
         self.print_cutting_dialog(&ctx, frame);
+        self.print_scale_dialog(&ctx, frame);
         self.material_dialog(&ctx);
         self.component_dialog(&ctx);
         self.imprint_dialog(&ctx);

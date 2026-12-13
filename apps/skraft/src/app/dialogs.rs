@@ -171,6 +171,62 @@ impl SkraftApp {
         }
     }
 
+    /// Opens the box printing parts at scale on the shown document, on its last settings.
+    pub(super) fn open_print_scale(&mut self) {
+        use crate::workspaces::common::dialogs::scale_print::{Choice, Dialog};
+        let Some(d) = self.docs.active() else { return };
+        let choice = self.prefs.presets.last::<Choice>(&d.editor.document().settings().units);
+        match Dialog::new(d.id, &d.editor, choice) {
+            Some(dialog) => self.print_scale = Some(dialog),
+            None => self.toasts.push(Note::info(t!("print_scale.no_parts"))),
+        }
+    }
+
+    /// The box printing parts at scale: its PDF made from the drawings previewed, then printed
+    /// or saved.
+    pub(super) fn print_scale_dialog(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        use crate::workspaces::common::dialogs::scale_print::{Answer, Choice, Output, PictureAsk};
+        let theme = self.theme;
+        let viewport = &mut self.viewport;
+        let Some(dialog) = &mut self.print_scale else { return };
+        let Some(d) = self.docs.by_id_mut(dialog.doc) else {
+            self.print_scale = None;
+            return;
+        };
+        let names = self.prefs.presets.names::<Choice>();
+        let textures = viewport.textures_progress(ctx, d.editor.document());
+        let mut render =
+            |ask: PictureAsk| viewport.parts_picture(frame, d.id, &d.editor, &theme, ask.parts, ask.camera, ask.size, ask.ppp);
+        dialog.prepare(ctx, &d.editor, textures, &mut render);
+        match dialog.show(ctx, &d.editor, &names) {
+            Answer::Open => {}
+            Answer::Cancel => self.print_scale = None,
+            Answer::Run(output) => {
+                self.prefs.presets.set_last(&dialog.choice);
+                let document = d.name();
+                let stem =
+                    std::path::Path::new(&document).file_stem().map_or_else(|| document.clone(), |s| s.to_string_lossy().into_owned());
+                let bytes = dialog.pdf(ctx, &d.editor, &mut render);
+                self.print_scale = None;
+                match bytes {
+                    Ok(bytes) => {
+                        let name = format!("{stem} - {}.pdf", t!("print_scale.file"));
+                        self.deliver_pdf(bytes, &name, output == Output::Print, frame);
+                    }
+                    Err(e) => self.toasts.push(Note::error(t!("toast.pdf_failed"), e)),
+                }
+            }
+            Answer::Preset(event, choice) => {
+                let units = d.editor.document().settings().units.clone();
+                match self.prefs.presets.handle(event, &choice, &units) {
+                    crate::presets::Handled::Fill(choice) => dialog.fill(choice, &units),
+                    crate::presets::Handled::Changed(said) => self.toasts.push(Note::success(said)),
+                    crate::presets::Handled::Refused(why) => self.toasts.push(Note::info(why)),
+                }
+            }
+        }
+    }
+
     /// Opens the cutting diagram's box of a group (decision 0067): on its settings, else the user's
     /// defaults.
     pub(super) fn open_cutting(&mut self, material: skraft_model::Id, dim: skraft_model::StdDim) {

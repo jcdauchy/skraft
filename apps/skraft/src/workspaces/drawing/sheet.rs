@@ -962,11 +962,7 @@ pub fn set_style(e: &mut Editor, st: &SheetState, style: ViewStyle) -> Result<()
     }
 }
 
-/// « 1:10 », « 2:1 ».
-pub fn scale_label(scale: f64) -> String {
-    let n = |v: f64| if (v - v.round()).abs() < 1e-9 { format!("{}", v.round()) } else { format!("{v:.3}") };
-    if scale >= 1.0 { format!("{}:1", n(scale)) } else { format!("1:{}", n(1.0 / scale)) }
-}
+pub use crate::kit::paper::scale_label;
 
 #[cfg(test)]
 mod tests {
