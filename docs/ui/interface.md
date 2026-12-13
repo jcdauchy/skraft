@@ -755,6 +755,14 @@ not a cube.
 could not be told apart; a fill reads where a shape does not. Three shaded faces, not one,
 because the extrusion and round icons already fill a face.
 
+The material types (`icons::KIND_*`: generic, solid wood, sheet, profile) form a family of their
+own: one cube in cavalier projection — its front face square, its depth at 45° up to the right —,
+each type a variation of it: the cube dotted as concrete (generic), its front face's end grain
+(solid wood), two boards (sheet), an L (profile). A part bought (`icons::BOUGHT`) is a shopping
+basket, drawn flat: not a material. *Why:* the front face drawn square shows what tells the
+types apart, their section, still legible at 14 px; one projection and one angle make them read
+as a set (they mixed an isometric cube, layers, a bar and a tag).
+
 The actions « Grouper » and « Dégrouper » (`icons::MAKE_GROUP`, `icons::UNGROUP`), the model's
 and the drawing's alike, are flat: three squares in an L, touching, then the same squares
 apart. *Why:* the pair reads as one the converse of the other; drawn with the cubes, the
