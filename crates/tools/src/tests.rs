@@ -674,7 +674,7 @@ fn escape_goes_back_one_step() {
     let esc = ToolInput::Key { key: Key::Escape, mods: Modifiers::default() };
     e.input(esc.clone());
     let key = crate::tools::copy_key();
-    assert_eq!(e.status(), t!("tool.cuboid.hint.base", copy_key = key.clone()));
+    assert_eq!(e.status(), t!("tool.cuboid.hint.base", copy_key = key.clone(), list = crate::tools::list_separator()));
     e.input(esc.clone());
     assert_eq!(e.status(), t!("tool.cuboid.hint.first", copy_key = key.clone(), alt_key = crate::tools::alt_key()));
     // At the first step, Esc does nothing: the tool stays.
@@ -683,6 +683,24 @@ fn escape_goes_back_one_step() {
         (e.tool_kind(), e.status()),
         (ToolKind::Cuboid, t!("tool.cuboid.hint.first", copy_key = key, alt_key = crate::tools::alt_key()))
     );
+}
+
+/// The hints write lists with the separator the measurements box shows them with: `;`, or
+/// `,` on a system writing `12.5` (issue #41).
+#[test]
+fn hints_take_the_list_separator() {
+    let base = |decimal| {
+        skraft_i18n::with_separators(decimal, None, || {
+            let mut e = top_editor(Document::new());
+            e.set_tool(ToolKind::Cuboid);
+            click(&mut e, DVec3::ZERO);
+            e.status()
+        })
+    };
+    let (comma, point) = (base(','), base('.'));
+    assert!(!comma.contains("%{") && !point.contains("%{"), "{comma} / {point}");
+    assert!(comma.contains("(;") && !comma.contains("(,"), "{comma}");
+    assert!(point.contains("(,") && !point.contains("(;"), "{point}");
 }
 
 #[test]
@@ -6376,7 +6394,7 @@ fn a_drag_is_click_move_click_in_the_shape_tools() {
 
     // Released near the press (10 mm, 3 px: under 20 px): only the first click.
     drag_tool(&mut e, DVec3::new(-500.0, -500.0, 0.0), DVec3::new(-490.0, -500.0, 0.0));
-    assert_eq!(e.status(), t!("tool.cuboid.hint.base", copy_key = copy_key.clone()));
+    assert_eq!(e.status(), t!("tool.cuboid.hint.base", copy_key = copy_key.clone(), list = crate::tools::list_separator()));
     // At a later step, a drag clicks where it is released.
     drag_tool(&mut e, DVec3::new(-300.0, -300.0, 0.0), DVec3::new(-400.0, -450.0, 0.0));
     assert_eq!(e.status(), t!("tool.shape.hint.height", copy_key = copy_key.clone()));

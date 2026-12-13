@@ -2068,6 +2068,12 @@ pub fn alt_key() -> String {
     if skraft_i18n::mac() { t!("key.command") } else { t!("key.alt") }
 }
 
+/// The list separator for hints (`600;400`, or `600,400` on a system writing `12.5`): the one
+/// the measurements box shows its lists with (`skraft_model::measure::join`).
+pub fn list_separator() -> String {
+    skraft_i18n::list_separator().to_string()
+}
+
 /// `hint`, said to be copying when it is.
 fn with_copying(hint: String, copying: bool) -> String {
     if copying { format!("{hint} {}", t!("tool.copying")) } else { hint }

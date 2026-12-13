@@ -1097,7 +1097,7 @@ impl Tool for CuboidTool {
     fn status(&self) -> String {
         match self.state {
             CuboidState::First => t!("tool.cuboid.hint.first", copy_key = copy_key(), alt_key = alt_key()),
-            CuboidState::Base { .. } => t!("tool.cuboid.hint.base", copy_key = copy_key()),
+            CuboidState::Base { .. } => t!("tool.cuboid.hint.base", copy_key = copy_key(), list = super::list_separator()),
             CuboidState::Height { .. } => t!("tool.shape.hint.height", copy_key = copy_key()),
         }
     }
@@ -1434,8 +1434,8 @@ impl Tool for CylinderTool {
     fn status(&self) -> String {
         match self.state {
             CylState::Center => t!("tool.cylinder.hint.center", copy_key = copy_key(), alt_key = alt_key()),
-            CylState::Radius { .. } if self.diameter => t!("tool.cylinder.hint.diameter"),
-            CylState::Radius { .. } => t!("tool.cylinder.hint.radius"),
+            CylState::Radius { .. } if self.diameter => t!("tool.cylinder.hint.diameter", list = super::list_separator()),
+            CylState::Radius { .. } => t!("tool.cylinder.hint.radius", list = super::list_separator()),
             CylState::Height { .. } => t!("tool.shape.hint.height", copy_key = copy_key()),
         }
     }

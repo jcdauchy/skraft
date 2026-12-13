@@ -23,7 +23,8 @@ demi.
 ## Plusieurs valeurs
 
 Quand l'outil attend plusieurs valeurs (les deux côtés d'une base, une base et sa hauteur), on
-les sépare par un point-virgule :
+les sépare par un point-virgule (sur un système qui écrit `10.5`, la virgule les sépare aussi,
+et c'est elle que montrent la boîte de mesures et les aides de la barre d'état) :
 
 - `600;400` : deux valeurs ;
 - `;400` : une place vide garde la valeur en cours, ici la première ;

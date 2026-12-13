@@ -1502,7 +1502,7 @@ tool:
     name: "Cuboid"
     hint:
       first: "Click the first corner of the base · arrows: red, green, blue plane · ↓: the face's plane · hold %{copy_key}: the face's center, + Shift: whole face · %{alt_key}: from a corner"
-      base: "Click the opposite corner, or type length;width (;height) · arrows: lock the plane · %{copy_key}: centered · Esc: back"
+      base: "Click the opposite corner, or type length%{list}width (%{list}height) · arrows: lock the plane · %{copy_key}: centered · Esc: back"
     vcb:
       dimensions: "$t(common.dimensions)"
       height: "$t(common.height)"
@@ -1518,8 +1518,8 @@ tool:
     name: "Cylinder"
     hint:
       center: "Click the center of the base · arrows: red, green, blue plane · ↓: the face's plane · hold %{copy_key}: the face's center, + Shift: whole disk · %{alt_key}: from a corner"
-      radius: "Click the radius, or type radius (;height)"
-      diameter: "Click the edge, or type diameter (;height)"
+      radius: "Click the radius, or type radius (%{list}height)"
+      diameter: "Click the edge, or type diameter (%{list}height)"
     vcb:
       radius: "Radius"
       diameter: "Diameter"
@@ -1923,7 +1923,7 @@ tool:
     hint:
       pick: "Click a part or a module to slice · Shift: multiple selection · Drag: rectangle (→ inside, ← touched)"
       reference: "Click the reference face, anywhere in the model · ←↑→: slice across an axis from the selection's end"
-      slice: "Click to slice the parts, or type a distance · 5x: 5 planes, /5: 5 pieces, 600;: spacings · Shift + / −: one plane more or fewer · ←↑→: change axis, ↓: back to the plane chosen · %{alt_key}: this part or all"
+      slice: "Click to slice the parts, or type a distance · 5x: 5 planes, /5: 5 pieces, 600%{list}: spacings · Shift + / −: one plane more or fewer · ←↑→: change axis, ↓: back to the plane chosen · %{alt_key}: this part or all"
       rest: "Click the plane to move it, or a face of the part for another reference · type a distance, 5x, /5 or spacings · Shift + / −: one plane more or fewer · ←↑→: from the end along an axis · click off the part or Esc to leave"
       distribute: "Click to slice the parts in %{count} pieces, or type spacings · Shift + / −: one plane more or fewer"
     step:
@@ -2003,8 +2003,8 @@ tool:
     name: "Copy on Grid"
     hint:
       pick: "Click the part or module to copy · Shift: multiple selection · Drag: rectangle (→ inside, ← touching)"
-      place: "Click to place the copies, or type two distances (x;y) · 3x;/4: number of copies per side · Shift + / −: one copy more or less per side · arrows: lock the plane's normal · %{copy_key}: mirrored copy"
-      again: "Type two distances (x;y) or two numbers (3x;/4) to redo the copies · or click another part or module to copy"
+      place: "Click to place the copies, or type two distances (x%{list}y) · 3x%{list}/4: number of copies per side · Shift + / −: one copy more or less per side · arrows: lock the plane's normal · %{copy_key}: mirrored copy"
+      again: "Type two distances (x%{list}y) or two numbers (3x%{list}/4) to redo the copies · or click another part or module to copy"
     vcb:
       size: "Dimensions"
   distribute:
@@ -2012,8 +2012,8 @@ tool:
     hint:
       pick: "Click the part or module to distribute · Shift: multiple selection · Drag: rectangle (→ inside, ← touching)"
       start: "Click the first measuring point · double-click: repeat the last distribution"
-      end: "Click the second measuring point, or type a distance · 5x: 5 parts, /5: 5 intervals · Shift + / −: one part more or less · 30;50: spacings · arrows: lock an axis · hold %{copy_key}: up to the next obstacle"
-      again: "Type a number (5x, /5), spacings (30;50) or a distance to redo the distribution · or click another part or module to distribute"
+      end: "Click the second measuring point, or type a distance · 5x: 5 parts, /5: 5 intervals · Shift + / −: one part more or less · 30%{list}50: spacings · arrows: lock an axis · hold %{copy_key}: up to the next obstacle"
+      again: "Type a number (5x, /5), spacings (30%{list}50) or a distance to redo the distribution · or click another part or module to distribute"
     vcb:
       distance: "Distance"
     say:
