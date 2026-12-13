@@ -338,8 +338,8 @@ const MINI_TOOLS: f32 = 3.0 * MINI_SIDE + 2.0 * MINI_GAP + 8.0;
 /// The room between a number and its column's right border (points).
 const CELL_PAD: f32 = 4.0;
 /// The room in a cell around its contents (`egui_extras`' cell margin): across only, the rows
-/// as high as asked, the borders on their edges ([`grid`]); none on the table's outer edges,
-/// whose borders reach the block's frame.
+/// as high as asked, the borders on their edges ([`grid`]); on the table's outer edges too, the
+/// block's body having none, so that a row's hover and selection fills reach its frame.
 const CELL_MARGIN: egui::Margin = egui::Margin::symmetric(4, 0);
 
 /// A group's title: its material and dimension (« CP Bouleau / 18 »), else what it gathers.
@@ -759,7 +759,6 @@ pub(super) fn text_table(ui: &mut egui::Ui, salt: &str, units: &Units, headers: 
         .vscroll(false)
         .striped(false)
         .cell_margin(CELL_MARGIN)
-        .edge_margin(false)
         .resizable(false)
         .cell_layout(Layout::left_to_right(Align::Center))
         .column(TableColumn::remainder().at_least(NAME_WIDTH).clip(true));
@@ -843,7 +842,6 @@ fn summary(
                 .vscroll(false)
                 .striped(false)
                 .cell_margin(CELL_MARGIN)
-                .edge_margin(false)
                 .resizable(false)
                 .sense(Sense::click())
                 .cell_layout(Layout::left_to_right(Align::Center))
@@ -1160,7 +1158,6 @@ fn block_table(
         .vscroll(false)
         .striped(false)
         .cell_margin(CELL_MARGIN)
-        .edge_margin(false)
         .resizable(false)
         .sense(Sense::click())
         .cell_layout(Layout::left_to_right(Align::Center));

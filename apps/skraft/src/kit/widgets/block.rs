@@ -16,10 +16,10 @@ pub(crate) enum BlockLook {
     Strong,
 }
 
-/// A block as wide as `ui`: square cornered, framed on the cards' ground, a band of `band` (if any) down
-/// its left edge (a group's category), its title row — a line in the outline's colour under it
-/// —, then its body, as `look` says. The
-/// block's response, for scrolling to it.
+/// A block as wide as `ui`: square cornered, framed on the cards' ground, a band of `band` (if
+/// any) down its left edge (a group's category), its title row — a line in the outline's colour
+/// under it —, then its body, as wide as the frame (no margin: a table's cells keep theirs), as
+/// `look` says. The block's response, for scrolling to it.
 pub(crate) fn band_block(
     ui: &mut egui::Ui,
     band: Option<egui::Color32>,
@@ -64,7 +64,9 @@ pub(crate) fn band_block(
                 let r = head.response.rect;
                 let stroke = visuals.widgets.noninteractive.bg_stroke;
                 ui.painter().hline(r.x_range(), r.bottom() - stroke.width / 2.0, stroke);
-                egui::Frame::new().inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
+                // No margin: a table's cells keep theirs on its edges too (`edge_margin`), so that
+                // its rows' fills reach the frame (`egui_extras` paints none out of the table).
+                ui.vertical(|ui| {
                     ui.set_width(ui.available_width());
                     body(ui);
                 });
