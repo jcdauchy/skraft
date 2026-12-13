@@ -4384,6 +4384,21 @@ fn prism_by_clicks_closed_on_the_first_corner() {
 }
 
 #[test]
+fn prism_corner_on_its_plane_over_a_face() {
+    // The plane set by three corners on the ground, the cursor over a box standing there: the
+    // corner where the ray meets the ground, not under the box's face point.
+    let mut e = iso_editor(Document::new());
+    draw_box(&mut e, DVec3::new(200.0, 200.0, 0.0), DVec3::new(600.0, 600.0, 0.0), "100");
+    e.select(vec![]);
+    e.set_tool(ToolKind::Prism);
+    corners(&mut e, &[(0.0, 0.0), (800.0, 0.0), (800.0, 800.0)]);
+    let (last, q) = (DVec3::new(800.0, 800.0, 0.0), DVec3::new(300.0, 450.0, 0.0));
+    e.input(ToolInput::Hover { px: px(&e, q) });
+    let lines = e.preview().drawing.lines;
+    assert!(lines.iter().any(|l| close(l.a, last) && close(l.b, q)), "{lines:?}");
+}
+
+#[test]
 fn prism_marks_the_corner_it_aligns_on_as_a_tracked_point() {
     use crate::tools::PointMarker;
     let mut e = top_editor(Document::new());
@@ -5018,6 +5033,32 @@ fn profile_corner_keeps_its_sides_directions_while_shift_is_held() {
     click(&mut e, DVec3::new(700.0, 250.0, 0.0));
     click(&mut e, DVec3::new(750.0, 300.0, 0.0));
     assert!(has(&e, 700.0, 0.0) && has(&e, 0.0, 250.0) && has(&e, 750.0, 300.0), "{:?}", blank_profile(&e, id));
+}
+
+/// The corners of the profile of the part `id`'s profiled body, in the world (on its cap).
+fn profile_corners_in_world(e: &Editor, id: Id) -> Vec<DVec3> {
+    let (_, part, t) = e.document().resolve_part(&EntityPath::root(id)).unwrap();
+    let body = part.profiled().unwrap();
+    let b = part.profile_of(body).unwrap();
+    let z = b.extrusion().map_or(0.0, |(z0, _)| z0);
+    b.profile.iter().map(|c| (t * body.placement).transform_point3(c.p.extend(z))).collect()
+}
+
+#[test]
+fn profile_corner_stays_under_the_cursor_over_a_face() {
+    // Seen askew, the cursor over the board's top face: the corner goes where the ray meets
+    // the cap's plane, not under the face's point.
+    let (mut e, id) = board_profile_editor();
+    e.camera.set_standard_view(
+        StandardView::Iso,
+        glam::DMat3::IDENTITY,
+        Some((DVec3::splat(-1000.0), DVec3::splat(1000.0))),
+        crate::camera::ViewArea::full(e.viewport_size()),
+    );
+    click(&mut e, DVec3::new(600.0, 300.0, 0.0));
+    click(&mut e, DVec3::new(450.0, 200.0, 0.0));
+    let cs = profile_corners_in_world(&e, id);
+    assert!(cs.iter().any(|c| c.distance(DVec3::new(450.0, 200.0, 0.0)) < 1e-3), "{cs:?}");
 }
 
 #[test]

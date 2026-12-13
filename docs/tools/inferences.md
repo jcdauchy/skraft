@@ -75,7 +75,10 @@ record and left out (the mesher does not fill `seams`).
 A lock comes before everything: the point stays on its line. Points of ranks 1–2, thirds and
 the crossings of fixed things can be tracked (`InferKind::is_trackable`), but for the middle of
 the tracked points; ranks 1–6 are features a tool takes as they are, even off its
-working plane (`is_feature`).
+working plane (`is_feature`). A tool working on a plane brings a feature onto it along its
+normal, but takes a point of a face or of the fallback plane where the cursor's ray meets its
+plane (`Cx::onto_plane`): brought along the normal, a face's point off the plane would leave
+the cursor (a corner slid along a face seen askew).
 
 **Why the edge before a point's lines:** an edge that runs through the start point or a
 tracked point is what the cursor follows; near that point, its axes pass within the aperture

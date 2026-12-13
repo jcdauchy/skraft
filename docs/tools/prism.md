@@ -74,7 +74,9 @@ height.
   the first corner the point lies in, an edge or a guide and the first corner, a face the
   first corner lies on, else the upright plane through both); with two, the plane through
   them and the cursor's point; from three on it is set, and the
-  cursor's point is brought onto it. A plane locked at the first point overrides all of this.
+  cursor's point is brought onto it (a feature along its normal, over a face where the
+  cursor's ray meets it: [Inferences](inferences.md)). A plane locked at the first point
+  overrides all of this.
   The placed corners are the inference's own points ([Inferences](inferences.md), `tool_points`):
   their axes are inferred from the start, so the cursor aligns on a corner along an axis (a
   locked one too), that corner ringed as a tracked point.
@@ -189,7 +191,8 @@ gesture per grip, no free mode ([A profile is drawn and edited as corners with
 radii](../decisions/0076-profiles-as-corners-with-radii.md)):
 
 - a corner follows the cursor alone, its sides pivoting, inferred with the lines through where
-  it was and brought onto the cap's plane; Shift **held** (pressed or released during the
+  it was and brought onto the cap's plane (a feature along its normal, over a face where the
+  cursor's ray meets it: [Inferences](inferences.md)); Shift **held** (pressed or released during the
   gesture: the editor hovers again) keeps its two sides' directions instead ([Sides keep
   their direction](#sides-keep-their-direction)), the cursor carrying « Côtés gardés »; on a
   corner, Shift then holds no inferred line (on a side it does, as elsewhere). Typed: a

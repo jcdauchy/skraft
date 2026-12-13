@@ -1387,6 +1387,20 @@ impl Cx<'_> {
         self.query(px, &keep, plane, Some(from), false, lock, &[], &[])
     }
 
+    /// `inf`, inferred under `px`, on the plane through `o` of normal `n` (axes' coordinates):
+    /// a feature brought along the normal onto it; a point of a face or of the fallback plane
+    /// replaced by where the cursor's ray meets the plane — brought along the normal, a face's
+    /// point off the plane would leave the cursor (docs/tools/inferences.md). The inference
+    /// is kept for a feature only.
+    pub fn onto_plane(&self, px: DVec2, inf: Inference, o: DVec3, n: DVec3) -> (DVec3, Option<Inference>) {
+        let q = self.to_axes(inf.point);
+        let flat = q - n * (q - o).dot(n);
+        if inf.kind.is_feature() {
+            return (flat, Some(inf));
+        }
+        (self.axes_ray(px).hit_plane(o, n).unwrap_or(flat), None)
+    }
+
     /// The same, with `points` the tool placed itself (world) as endpoints, their axes
     /// inferred (the Prism's corners).
     pub fn infer_from_points(
