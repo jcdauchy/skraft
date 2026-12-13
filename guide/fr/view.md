@@ -25,6 +25,7 @@ ruban, avec leurs raccourcis (⌘ sur Mac, Ctrl ailleurs) :
 | « Iso » | ⌘6 |
 | « Zoom étendu » | Maj+Z |
 | « Masquer le reste du modèle » | W |
+| « Masquer le reste de la pièce » | Maj+W |
 
 ![La barre de vue : « Vues standard » en haut](../images/fr/view-01-bar.png)
 
@@ -44,6 +45,19 @@ et au clic droit sur une ligne du « Navigateur », qui choisit cette ligne si e
 déjà sélectionnée. Sans sélection, il est grisé.
 
 ![Le cylindre cadré par « Zoom sélection »](../images/fr/view-05-zoom-selection.png)
+
+## Masquer le reste
+
+Quand on modifie une pièce ou un module, le reste du modèle s'estompe. « Masquer le reste du
+modèle » (W) le fait disparaître.
+
+Dans une pièce ouverte, on descend encore d'un niveau en ouvrant une
+[composition](bodies.md) ou un [profil](profile.md) : le reste de la pièce s'estompe à son
+tour. « Masquer le reste de la pièce » (Maj+W), dans le ▾ de la barre de vue, le fait
+disparaître. Autour d'un profil ouvert, il ne reste alors que son contour.
+
+Les deux réglages sont enregistrés avec le document. Ensemble, le « Zoom étendu » cadre ce qui
+reste affiché.
 
 ## Ce que la vue montre
 

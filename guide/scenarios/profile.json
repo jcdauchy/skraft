@@ -32,6 +32,10 @@
     { "call": "tool.input", "params": { "inputs": [{ "vcb": "40" }] } },
     { "call": "app.wait", "params": { "idle": true } },
     { "call": "tool.input", "params": { "inputs": [{ "hover": { "at": [200, 60, 0] } }] } },
-    { "shot": "profile-02-edited", "around": "view" }
+    { "shot": "profile-02-edited", "around": "view" },
+    { "note": "The rest of the part hidden: the outline alone; the top view faces it, parallel.",
+      "call": "app.run", "params": { "id": "view.hide_rest_of_part" }, "window": true },
+    { "call": "view.camera", "params": { "perspective": false, "view": "top", "fit": true } },
+    { "shot": "profile-03-alone", "around": "view" }
   ]
 }
