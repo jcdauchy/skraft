@@ -376,7 +376,7 @@ impl Tool for SliceTool {
         } else if self.number > 0 {
             t!("tool.slice.hint.distribute", count = self.number + 1)
         } else {
-            t!("tool.slice.hint.slice", alt_key = alt_key())
+            t!("tool.slice.hint.slice", alt_key = alt_key(), list = super::list_separator())
         }
     }
 

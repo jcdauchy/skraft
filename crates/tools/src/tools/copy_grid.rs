@@ -368,10 +368,10 @@ impl Tool for CopyGridTool {
 
     fn status(&self) -> String {
         if self.base.aimed {
-            return t!("tool.copy_grid.hint.place", copy_key = copy_key());
+            return t!("tool.copy_grid.hint.place", copy_key = copy_key(), list = super::list_separator());
         }
         if self.base.last.is_some() && !self.base.picker.busy() {
-            return t!("tool.copy_grid.hint.again");
+            return t!("tool.copy_grid.hint.again", list = super::list_separator());
         }
         self.base.picker.status(t!("tool.copy_grid.hint.pick"), t!("tool.handle.hint.gather"))
     }

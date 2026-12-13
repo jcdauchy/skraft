@@ -70,7 +70,9 @@ rust-i18n's starts in English.
   `,` after `.`; only `;` or `,`, never the decimal one. Until then, headless and in the tests,
   `,` and `;` (`with_separators` sets others on one thread, for the tests). Numbers are
   written with the decimal separator (`number`); typed values always separate a list with
-  `;`, and with `,` too when it is the list separator (then not a decimal point).
+  `;`, and with `,` too when it is the list separator (then not a decimal point). Lists are
+  written with the list separator, the hints' examples too (`%{list}` in the catalogs,
+  `tools::list_separator`), so a hint shows what the measurements box shows.
 - **Locale**: the system's by default — the first of its preferred languages with a catalog,
   matched by language (`fr-CA` takes `fr`), else English (`skraft_i18n::system_locale`,
   `SYSTEM_FALLBACK`); read by `src/language.rs` with the `sys-locale` crate (macOS and Windows'

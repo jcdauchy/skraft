@@ -380,9 +380,9 @@ impl Tool for DistributeTool {
     fn status(&self) -> String {
         match (self.base.aimed, self.state) {
             (true, State::Start) => t!("tool.distribute.hint.start"),
-            (true, State::End { .. }) => t!("tool.distribute.hint.end", copy_key = copy_key()),
+            (true, State::End { .. }) => t!("tool.distribute.hint.end", copy_key = copy_key(), list = super::list_separator()),
             (false, _) if self.base.last.is_some() && !self.base.picker.busy() => {
-                t!("tool.distribute.hint.again")
+                t!("tool.distribute.hint.again", list = super::list_separator())
             }
             (false, _) => self.base.picker.status(t!("tool.distribute.hint.pick"), t!("tool.handle.hint.gather")),
         }

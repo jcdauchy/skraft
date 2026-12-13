@@ -1655,7 +1655,7 @@ tool:
     name: "Cuboïde"
     hint:
       first: "Cliquer le premier coin de la base · flèches : plan rouge, vert, bleu · ↓ : plan de la face · %{copy_key} maintenu : centre de la face, + Maj : face entière · %{alt_key} : depuis un coin"
-      base: "Cliquer le coin opposé, ou taper longueur;largeur (;hauteur) · flèches : bloquer le plan · %{copy_key} : centré · Échap : revenir"
+      base: "Cliquer le coin opposé, ou taper longueur%{list}largeur (%{list}hauteur) · flèches : bloquer le plan · %{copy_key} : centré · Échap : revenir"
     vcb:
       dimensions: "$t(common.dimensions)"
       height: "$t(common.height)"
@@ -1671,8 +1671,8 @@ tool:
     name: "Cylindre"
     hint:
       center: "Cliquer le centre de la base · flèches : plan rouge, vert, bleu · ↓ : plan de la face · %{copy_key} maintenu : centre de la face, + Maj : disque entier · %{alt_key} : depuis un coin"
-      radius: "Cliquer le rayon, ou taper rayon (;hauteur)"
-      diameter: "Cliquer le bord, ou taper diamètre (;hauteur)"
+      radius: "Cliquer le rayon, ou taper rayon (%{list}hauteur)"
+      diameter: "Cliquer le bord, ou taper diamètre (%{list}hauteur)"
     vcb:
       radius: "Rayon"
       diameter: "Diamètre"
@@ -2095,7 +2095,7 @@ tool:
     hint:
       pick: "Cliquer une pièce ou un module à trancher · Maj : sélection multiple · Glisser : rectangle (→ contenu, ← touché)"
       reference: "Cliquer la face de référence, n'importe où dans le modèle · ←↑→ : trancher perpendiculairement à un axe depuis l'extrémité de la sélection"
-      slice: "Cliquer pour trancher les pièces, ou taper une distance · 5x : 5 plans, /5 : 5 morceaux, 600; : espacements · Maj + / − : un plan de plus ou de moins · ←↑→ : changer d'axe, ↓ : revenir au plan choisi · %{alt_key} : cette pièce ou toutes"
+      slice: "Cliquer pour trancher les pièces, ou taper une distance · 5x : 5 plans, /5 : 5 morceaux, 600%{list} : espacements · Maj + / − : un plan de plus ou de moins · ←↑→ : changer d'axe, ↓ : revenir au plan choisi · %{alt_key} : cette pièce ou toutes"
       # The generator open (decision 0078), at rest.
       rest: "Cliquer le plan pour le déplacer, ou une face de la pièce pour une autre référence · taper une distance, 5x, /5 ou des espacements · Maj + / − : un plan de plus ou de moins · ←↑→ : depuis le bout le long d'un axe · cliquer hors de la pièce ou Échap pour sortir"
       distribute: "Cliquer pour trancher les pièces en %{count} morceaux, ou taper des espacements · Maj + / − : un plan de plus ou de moins"
@@ -2177,9 +2177,9 @@ tool:
     name: "Copier en grille"
     hint:
       pick: "Cliquer la pièce ou le module à copier · Maj : sélection multiple · Glisser : rectangle (→ contenu, ← touché)"
-      place: "Cliquer pour placer les copies, ou taper deux distances (x;y) · 3x;/4 : nombre de copies par côté · Maj + / − : une copie de plus ou de moins par côté · flèches : bloquer la normale du plan · %{copy_key} : copie symétrique"
+      place: "Cliquer pour placer les copies, ou taper deux distances (x%{list}y) · 3x%{list}/4 : nombre de copies par côté · Maj + / − : une copie de plus ou de moins par côté · flèches : bloquer la normale du plan · %{copy_key} : copie symétrique"
       # The copies made: values typed redo them.
-      again: "Taper deux distances (x;y) ou deux nombres (3x;/4) pour refaire les copies · ou cliquer une autre pièce ou un autre module à copier"
+      again: "Taper deux distances (x%{list}y) ou deux nombres (3x%{list}/4) pour refaire les copies · ou cliquer une autre pièce ou un autre module à copier"
     vcb:
       size: "Dimensions"
   distribute:
@@ -2187,9 +2187,9 @@ tool:
     hint:
       pick: "Cliquer la pièce ou le module à répartir · Maj : sélection multiple · Glisser : rectangle (→ contenu, ← touché)"
       start: "Cliquer le premier point de mesure · double-clic : répéter la dernière répartition"
-      end: "Cliquer le second point de mesure, ou taper une distance · 5x : 5 pièces, /5 : 5 intervalles · Maj + / − : une pièce de plus ou de moins · 30;50 : espacements · flèches : bloquer un axe · %{copy_key} maintenu : jusqu'à l'obstacle suivant"
+      end: "Cliquer le second point de mesure, ou taper une distance · 5x : 5 pièces, /5 : 5 intervalles · Maj + / − : une pièce de plus ou de moins · 30%{list}50 : espacements · flèches : bloquer un axe · %{copy_key} maintenu : jusqu'à l'obstacle suivant"
       # The pieces placed: a value typed places them again.
-      again: "Taper un nombre (5x, /5), des espacements (30;50) ou une distance pour refaire la répartition · ou cliquer une autre pièce ou un autre module à répartir"
+      again: "Taper un nombre (5x, /5), des espacements (30%{list}50) ou une distance pour refaire la répartition · ou cliquer une autre pièce ou un autre module à répartir"
     vcb:
       distance: "Distance"
     say:
