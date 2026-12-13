@@ -82,7 +82,8 @@ Elles s'affichent dans la carte de l'outil, sous le ruban.
    négatif vers l'intérieur. Le contour tracé reste en pointillés, le contour fait apparaît en
    trait plein.
 2. **« Congé »** : arrondit d'un rayon tous les coins, après le décalage. Un coin arrondi par
-   son rond garde son propre rayon. Un congé trop grand pour ses côtés est réduit.
+   son rond garde son propre rayon. Un congé trop grand pour ses côtés est réduit, et son rond
+   devient une demi-lune.
 3. **« Inversé »** : les nouveaux points s'ajoutent avant le premier au lieu d'après le
    dernier : le contour peut grandir par ses deux bouts.
 4. **« Hauteur centrée »** : l'épaisseur s'étend autant de part et d'autre du contour.

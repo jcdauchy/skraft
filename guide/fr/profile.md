@@ -88,8 +88,9 @@ Sur Mac, la touche de copie est Option ; ailleurs, Ctrl.
 
 ## Bon à savoir
 
-- Un congé trop grand pour ses côtés est réduit, et son rond s'affiche alors dans une autre
-  couleur ; le rayon demandé est gardé et revient quand on redonne de la place.
+- Un congé trop grand pour ses côtés est réduit, et son rond devient une demi-lune. Au survol,
+  sa cote dit les deux rayons, « 300 · demandé 400 », et l'arc demandé s'affiche en
+  pointillés. Le rayon demandé est gardé et revient quand on redonne de la place.
 - Deux congés qui se partagent un côté trop court sont réduits ensemble, jusqu'à se rejoindre
   sans cassure. Pour que l'un touche l'autre sans le réduire, tirer son rond jusqu'à ce qu'il
   s'accroche.
