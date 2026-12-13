@@ -46,9 +46,9 @@ solidcore-step = { git = "https://github.com/tangency-labs/solidcore", rev = "db
 # SketchUp files read (docs/io/skp-import.md): a clean-room .skp reader, GPL-3.0-only.
 skpwright = "0.6.1"
 
-# 2D polygon booleans and offsets for « Panneauter »'s sections: Clipper2, ported to pure Rust
-# (BSL-1.0), the library OpenCutList's paneling runs on (docs/tools/paneling.md).
-clipper2-rust = "2.0.2"
+# 2D polygon booleans and offsets for « Panneauter »'s sections, on integers (Apache-2.0): the
+# engine of georust's `geo` (docs/tools/paneling.md).
+i_overlay = "9.3"
 # Constrained Delaunay triangulation, SolidCore's mesher's own, out of its engine: a concave
 # outline filled for a preview on the interface's thread (crates/kernel/src/profile.rs).
 spade = { version = "2.15", default-features = false, features = ["std"] }

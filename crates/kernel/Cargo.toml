@@ -28,7 +28,7 @@ skpwright = { workspace = true, optional = true }
 # The 3MF container (a ZIP), Deflate in Rust.
 zip = { workspace = true, optional = true }
 flate2 = { workspace = true, optional = true }
-clipper2-rust.workspace = true
+i_overlay.workspace = true
 spade.workspace = true
 glam.workspace = true
 serde.workspace = true
