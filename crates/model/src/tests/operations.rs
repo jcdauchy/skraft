@@ -349,6 +349,17 @@ fn samples() -> Vec<Sample> {
             h.apply(Operation::SetHidden { context: root, entities: vec![a], hidden: true }).unwrap();
             Operation::ShowAll
         },
+        // A tenon and its mortise (docs/tools/tenon-mortise.md).
+        |h| {
+            let (rail, leg) = super::tenon::rail_and_leg(h, DAffine3::IDENTITY);
+            Operation::TenonMortise { target: super::tenon::both(rail, leg), spec: super::tenon::spec() }
+        },
+        |h| {
+            let (rail, leg) = super::tenon::rail_and_leg(h, DAffine3::IDENTITY);
+            let target = super::tenon::both(rail, leg);
+            h.apply(Operation::TenonMortise { target: target.clone(), spec: super::tenon::spec() }).unwrap();
+            Operation::RemoveTenon { target }
+        },
         // Links (docs/decisions/0055-linked-bodies-through-imprints.md): a rail's tenon imprinted
         // in a leg, or the links of a table whose first rail moved.
         |h| {

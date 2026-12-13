@@ -385,6 +385,78 @@ pub enum OptionSetting {
     Angle(f64),
 }
 
+/// `joint.inspect`, `joint.remove`: a joint. Parts are given by their path from the model: the
+/// ids of `model.geometry`'s `path`, its `occurrences` then its `entity`. `tenon` and `mortise`
+/// for both; one of them with `at` for a tenon or a mortise alone.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct JointParams {
+    /// The part whose end takes the tenon.
+    pub tenon: Option<Vec<u64>>,
+    /// The part that takes the mortise, touched by that end.
+    pub mortise: Option<Vec<u64>>,
+    /// A tenon or a mortise alone: a point (world, mm) on the end, or on the face.
+    pub at: Option<[f64; 3]>,
+}
+
+/// `joint.tenon_mortise`: a tenon and its mortise, or one of the two, made or changed. Lengths in
+/// mm. What is not given keeps the value of the joint there, else the default.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TenonParams {
+    /// The part whose end takes the tenon: `model.geometry`'s path, occurrences then entity.
+    pub tenon: Option<Vec<u64>>,
+    /// The part that takes the mortise, touched by that end.
+    pub mortise: Option<Vec<u64>>,
+    /// A tenon or a mortise alone (only `tenon` or only `mortise` given): a point (world, mm) on
+    /// the end, or on the face near the corner to measure from.
+    pub at: Option<[f64; 3]>,
+    /// `straight` (default) or `round` (the narrow sides half circles).
+    pub shape: Option<TenonShapeName>,
+    /// `square` to the end (default), or `along` the part's sides (an end cut aslant).
+    pub direction: Option<TenonDirectionName>,
+    /// A third of the wood's thickness, centred: `offset` and `thickness` then left aside.
+    pub third: Option<bool>,
+    /// From the reference face of the end to the tenon (default 8).
+    pub offset: Option<f64>,
+    /// The tenon's thickness (default 8).
+    pub thickness: Option<f64>,
+    /// How far it stands out of the end; a mortise alone, its depth (default 30).
+    pub length: Option<f64>,
+    /// From one edge of the end to the first tenon; a mortise alone, from the corner (default 10).
+    pub shoulder1: Option<f64>,
+    /// From the last tenon to the other edge (default 10).
+    pub shoulder2: Option<f64>,
+    /// A haunch over the first shoulder: how far it stands out (default 0, none).
+    pub haunch1: Option<f64>,
+    /// Over the second shoulder.
+    pub haunch2: Option<f64>,
+    /// How many side by side (default 1).
+    pub count: Option<u32>,
+    /// Between two of them (default 20).
+    pub spacing: Option<f64>,
+    /// A mortise alone: its length across the face (default 40).
+    pub run: Option<f64>,
+    /// The mortise's clearance on each cheek (default 0).
+    pub clearance: Option<f64>,
+    /// How much deeper than the tenon the mortise goes (default 2).
+    pub gap: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TenonDirectionName {
+    Square,
+    Along,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TenonShapeName {
+    Straight,
+    Round,
+}
+
 /// `context.open`.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

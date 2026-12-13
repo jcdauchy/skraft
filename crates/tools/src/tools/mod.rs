@@ -34,6 +34,7 @@ mod shapes;
 mod slice;
 mod stretch;
 mod taper;
+pub mod tenon;
 mod trim;
 
 pub use blend::{BlendPreview, BlendTool, SIZE_OPTION, option_default as blend_option_default};
@@ -238,6 +239,14 @@ pub enum Command {
         sources: Vec<Vec<Id>>,
         receivers: Vec<Vec<Id>>,
         /// The tool's marks as it sent this, kept drawn while the confirmation is open.
+        shown: Box<Preview>,
+    },
+    /// « Tenon et mortaise » picked what to make: the box asking the joint's dimensions, or, in
+    /// a burst, the joint made with the last ones.
+    Tenon {
+        target: skraft_model::TenonTarget,
+        burst: bool,
+        /// The tool's marks as it sent this, kept drawn while the box is open.
         shown: Box<Preview>,
     },
     /// Asks the app for an image of the view's frame (« Capturer », docs/ui/capture.md).
@@ -691,6 +700,8 @@ pub enum ToolKind {
     Reorient,
     /// Imprints a part in the parts it goes into (docs/decisions/0055-linked-bodies-through-imprints.md).
     Imprint,
+    /// Tenons on a part's end and the mortises they cut in another (docs/tools/tenon-mortise.md).
+    Tenon,
     /// Slices parts into parts that follow them (docs/decisions/0078-generators-parts-made-from-a-source.md).
     Slice,
     /// Trims parts by a plane, one side kept (docs/tools/trim.md).
@@ -710,7 +721,7 @@ impl ToolKind {
     }
 
     /// Every tool.
-    pub const ALL: [ToolKind; 30] = [
+    pub const ALL: [ToolKind; 31] = [
         ToolKind::Select,
         ToolKind::Cuboid,
         ToolKind::Cylinder,
@@ -737,6 +748,7 @@ impl ToolKind {
         ToolKind::Taper,
         ToolKind::Reorient,
         ToolKind::Imprint,
+        ToolKind::Tenon,
         ToolKind::Slice,
         ToolKind::Trim,
         ToolKind::Paneling,
@@ -777,6 +789,7 @@ impl ToolKind {
             ToolKind::Taper => "taper",
             ToolKind::Reorient => "reorient",
             ToolKind::Imprint => "imprint",
+            ToolKind::Tenon => "tenon_mortise",
             ToolKind::Slice => "slice",
             ToolKind::Trim => "trim",
             ToolKind::Paneling => "paneling",
@@ -813,6 +826,7 @@ impl ToolKind {
             ToolKind::Taper => t!("tool.taper.name"),
             ToolKind::Reorient => t!("tool.reorient.name"),
             ToolKind::Imprint => t!("tool.imprint.name"),
+            ToolKind::Tenon => t!("tool.tenon.name"),
             ToolKind::Slice => t!("tool.slice.name"),
             ToolKind::Trim => t!("tool.trim.name"),
             ToolKind::Paneling => t!("tool.paneling.name"),
@@ -1574,6 +1588,7 @@ pub enum Cursor {
     Taper,
     Reorient,
     Imprint,
+    Tenon,
     Slice,
     Trim,
     Paneling,
@@ -1602,7 +1617,7 @@ pub enum Cursor {
 
 impl Cursor {
     /// Every cursor.
-    pub const ALL: [Cursor; 45] = [
+    pub const ALL: [Cursor; 46] = [
         Cursor::Select,
         Cursor::SelectPlusMinus,
         Cursor::SelectRect,
@@ -1631,6 +1646,7 @@ impl Cursor {
         Cursor::Taper,
         Cursor::Reorient,
         Cursor::Imprint,
+        Cursor::Tenon,
         Cursor::Capture,
         Cursor::Pull,
         Cursor::DimLinear,
@@ -2041,6 +2057,7 @@ pub fn make(kind: ToolKind) -> Box<dyn Tool> {
         ToolKind::Stretch => Box::new(StretchTool::default()),
         ToolKind::Reorient => Box::new(ReorientTool::default()),
         ToolKind::Imprint => Box::new(imprint::ImprintTool::default()),
+        ToolKind::Tenon => Box::new(tenon::TenonTool::default()),
         ToolKind::Slice => Box::new(SliceTool::default()),
         ToolKind::Trim => Box::new(TrimTool::default()),
         ToolKind::Paneling => Box::new(PanelingTool::default()),

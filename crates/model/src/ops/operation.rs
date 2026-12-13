@@ -91,6 +91,12 @@ pub enum Operation {
     /// its walls there moved by `around` (cheeks) and `deep` (bottom); the pairs are those the
     /// kernel found sharing material (docs/decisions/0055-linked-bodies-through-imprints.md).
     Imprint { context: Id, pairs: Vec<crate::ImprintPair>, around: f64, deep: f64 },
+    /// « Tenon et mortaise »: the joint `target` asks for, tenons and the mortises they cut by
+    /// a link, or one of the two alone; the joint already there, changed
+    /// (docs/tools/tenon-mortise.md).
+    TenonMortise { target: crate::TenonTarget, spec: crate::TenonSpec },
+    /// The joint at `target` taken away: its bodies, and the mortises linked to its tenons.
+    RemoveTenon { target: crate::TenonTarget },
     /// A generator made on each part a path leads to, of its kind, in that part's axes (« Trancher »,
     /// docs/model/generators.md): that occurrence ([`Scope::This`]) or every occurrence of the
     /// part ([`Scope::All`]) becomes a module of the parts it makes, or, one part made, the part
@@ -780,6 +786,8 @@ impl Operation {
             Operation::AddBody { sign: Sign::Intersect, .. } => t!("operation.add_intersect"),
             Operation::Imprint { .. } => t!("operation.add_link"),
             Operation::SetClearance { .. } => t!("operation.set_clearance"),
+            Operation::TenonMortise { .. } => t!("operation.tenon_mortise"),
+            Operation::RemoveTenon { .. } => t!("operation.remove_tenon"),
             Operation::Generate { targets, .. } => match targets.first().map(|(_, k)| k) {
                 // One slab kept: a trim (docs/tools/trim.md).
                 Some(crate::GeneratorKind::Slice(s)) if !s.dropped.is_empty() => t!("operation.trim"),

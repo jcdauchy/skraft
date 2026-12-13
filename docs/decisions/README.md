@@ -87,3 +87,4 @@ state and link the records behind it.
 | 0078 | [Generators: parts made from a source, kept with their parameters](0078-generators-parts-made-from-a-source.md) | accepted (2026-12-09; built) |
 | 0079 | [A panel's edges along a circular arc are exact](0079-paneling-exact-curved-edges.md) | accepted (2026-12-10) |
 | 0080 | [Printing goes through a PDF, drawn on one canvas with the screen](0080-printing-through-pdf-one-canvas.md) | accepted (2026-12-11; built) |
+| 0081 | [A joint is bodies and links, its settings kept on what it made](0081-joints-as-bodies-and-links.md) | accepted (2026-12-12; built) |

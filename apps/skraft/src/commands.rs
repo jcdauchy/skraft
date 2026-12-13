@@ -206,6 +206,8 @@ pub const COMMANDS: &[Command] = &[
     c("tool.reorient", || t!("tool.reorient.name"), M::Solids, None),
     c("tool.slice", || t!("tool.slice.name"), M::Solids, None),
     c("tool.trim", || t!("tool.trim.name"), M::Solids, None),
+    // Tenons and mortises between two parts (docs/tools/tenon-mortise.md).
+    c("tool.tenon_mortise", || t!("tool.tenon.name"), M::Solids, None),
     c("tool.paneling", || t!("tool.paneling.name"), M::Solids, None),
     c("tool.round", || t!("tool.round.name"), M::Solids, None),
     c("tool.chamfer", || t!("tool.chamfer.name"), M::Solids, None),

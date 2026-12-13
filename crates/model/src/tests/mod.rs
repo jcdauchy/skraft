@@ -25,4 +25,5 @@ mod props;
 mod settings;
 mod stretch;
 mod support;
+mod tenon;
 mod weld;

@@ -51,6 +51,7 @@ icon!(CAPTURE, "capture");
 icon!(STRETCH, "stretch");
 icon!(REORIENT, "reorient");
 icon!(SLICE, "slice");
+icon!(TENON, "tenon");
 icon!(TRIM, "trim");
 icon!(PANELING, "paneling");
 icon!(ROUND, "round");
@@ -163,6 +164,7 @@ pub fn command(id: &str) -> Option<ImageSource<'static>> {
         "tool.slice" => SLICE,
         "tool.trim" => TRIM,
         "tool.paneling" => PANELING,
+        "tool.tenon_mortise" => TENON,
         "tool.round" => ROUND,
         "tool.chamfer" => CHAMFER,
         "tool.taper" => TAPER,

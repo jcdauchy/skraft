@@ -696,6 +696,8 @@ impl Document {
             }
             Operation::Imprint { context, pairs, around, deep } => self.imprint(*context, pairs, *around, *deep, solver),
             Operation::SetClearance { part, body, around, deep } => self.set_clearance(*part, *body, (*around, *deep), solver),
+            Operation::TenonMortise { target, spec } => self.tenon_mortise(target, spec, solver),
+            Operation::RemoveTenon { target } => self.remove_tenon(target, solver),
             Operation::ReseatSources { sources } => self.reseat_sources(sources),
             Operation::SeparateReceivers { sources } => self.separate_receivers(sources, solver),
             Operation::BringLinkedBody { source } => self.bring_linked_body(*source, solver),

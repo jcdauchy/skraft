@@ -234,7 +234,7 @@ impl Editor {
     /// « Empreindre »'s confirmation closed (or nothing to confirm): the parts it picked are no
     /// longer marked.
     pub fn end_imprint(&mut self) {
-        self.imprint_shown = None;
+        self.asked_marks = None;
     }
 
     /// The plan the kernel answered with, once: the confirmation to show.
@@ -246,6 +246,16 @@ impl Editor {
     pub fn imprint(&mut self, plan: &ImprintPlan, around: f64, deep: f64) {
         self.end_imprint();
         let _ = self.apply(plan.operation(around, deep));
+    }
+
+    /// What « Tenon et mortaise » picked, once, and whether in a burst: its box to show.
+    pub fn take_tenon_request(&mut self) -> Option<(skraft_model::TenonTarget, bool)> {
+        self.tenon_ready.take()
+    }
+
+    /// « Tenon et mortaise »'s box closed: its parts are no longer marked.
+    pub fn end_tenon(&mut self) {
+        self.asked_marks = None;
     }
 
     /// Can the toast's button `act` still be run: nothing changed since it was shown?

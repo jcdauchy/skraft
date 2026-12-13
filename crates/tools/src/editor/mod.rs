@@ -105,8 +105,10 @@ pub struct Editor {
     capture: Option<tools::CaptureRequest>,
     /// « Empreindre »'s marks while the kernel is asked and its confirmation open
     /// ([`Editor::end_imprint`]).
-    imprint_shown: Option<Preview>,
+    asked_marks: Option<Preview>,
     imprint_ready: Option<skraft_model::ImprintPlan>,
+    /// What « Tenon et mortaise » picked, until the app takes it for its box.
+    tenon_ready: Option<(skraft_model::TenonTarget, bool)>,
     /// The parts seated in one part that overlap, as the kernel last answered.
     link_overlaps: skraft_model::LinkOverlaps,
     overlap_memo: skraft_model::OverlapMemo,
@@ -358,8 +360,9 @@ impl Editor {
             link_offer: None,
             imprint_ask: None,
             capture: None,
-            imprint_shown: None,
+            asked_marks: None,
             imprint_ready: None,
+            tenon_ready: None,
             link_overlaps: Default::default(),
             overlap_memo: Default::default(),
             overlap_ask: None,
@@ -2283,8 +2286,12 @@ impl Editor {
             },
             Command::Notify(kind, s) => self.notify(kind, s, None),
             Command::Imprint { sources, receivers, shown } => {
-                self.imprint_shown = Some(*shown);
+                self.asked_marks = Some(*shown);
                 self.ask_imprint(sources, receivers);
+            }
+            Command::Tenon { target, burst, shown } => {
+                self.asked_marks = Some(*shown);
+                self.tenon_ready = Some((target, burst));
             }
             Command::PaintWith(m) => self.paint = m,
             Command::Capture(request) => self.capture = Some(request),
@@ -2362,8 +2369,9 @@ impl Editor {
         if p.stretch.is_some() {
             self.show_stretched_sources(&mut p);
         }
-        // « Empreindre » asked: the parts it picked stay marked until its confirmation closes.
-        match &self.imprint_shown {
+        // « Empreindre » or « Tenon et mortaise » asked: the parts picked stay marked until its box
+        // closes.
+        match &self.asked_marks {
             Some(s) if p.picked_solids.is_empty() && p.picked_tools.is_empty() => Preview {
                 picked_solids: s.picked_solids.clone(),
                 picked_tools: s.picked_tools.clone(),

@@ -144,12 +144,20 @@ pub const WORKSPACES: &[Workspace] = &[
             Tab {
                 id: "compose",
                 label: || t!("ribbon.tab.compose"),
-                groups: &[group(
-                    "components",
-                    || t!("ribbon.group.components"),
-                    &["edit.group", "edit.ungroup", "edit.make_unique", "edit.imprint"],
-                    &["edit.group", "edit.ungroup", "edit.make_unique", "edit.imprint"],
-                )],
+                groups: &[
+                    group(
+                        "components",
+                        || t!("ribbon.group.components"),
+                        &["edit.group", "edit.ungroup", "edit.make_unique", "edit.imprint"],
+                        &["edit.group", "edit.ungroup", "edit.make_unique", "edit.imprint"],
+                    ),
+                    group(
+                        "joints",
+                        || t!("ribbon.group.joints"),
+                        &["tool.tenon_mortise"],
+                        &["tool.tenon_mortise"],
+                    ),
+                ],
             },
             Tab {
                 id: "inspect",

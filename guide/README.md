@@ -167,6 +167,7 @@ page is in a part and every heading's French is its keys'.
 - [Grouper les corps](fr/bodies.md) · [Grouping bodies](en/bodies.md)
 - [La bibliothèque](fr/library.md) · [The library](en/library.md)
 - [Empreindre](fr/imprint.md) · [Imprint](en/imprint.md)
+- [Tenon et mortaise](fr/tenon-mortise.md)
 
 #### Inspecter · `ribbon.tab.inspect`
 

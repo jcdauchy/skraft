@@ -61,6 +61,10 @@ pub struct BodyDef {
     /// (docs/decisions/0055-linked-bodies-through-imprints.md): its solid is then a cache.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub imprint: Option<crate::ImprintRecipe>,
+    /// A tenon made by « Tenon et mortaise » (docs/tools/tenon-mortise.md): what it was made
+    /// from, for the joint to be changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tenon: Option<crate::TenonRecipe>,
     /// Its typed properties (docs/model/properties.md).
     #[serde(default, skip_serializing_if = "Props::is_empty")]
     pub props: Props,
@@ -80,6 +84,7 @@ impl BodyDef {
             kept_faces: Vec::new(),
             kept_faces_of: 0,
             imprint: None,
+            tenon: None,
             props: Props::default(),
         }
     }

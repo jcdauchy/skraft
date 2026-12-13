@@ -363,6 +363,73 @@ impl SkraftApp {
         }
     }
 
+    /// « Tenon et mortaise »: the box for what its tool picked, on the joint there or on the
+    /// last settings; in a burst, the joint made with those at once
+    /// (docs/tools/tenon-mortise.md).
+    pub(super) fn tenon_dialog(&mut self, ctx: &egui::Context) {
+        use crate::presets::Handled;
+        use crate::workspaces::modelling::dialogs::tenon::{Answer, Dialog};
+        for d in self.docs.iter_mut() {
+            let Some((target, burst)) = d.editor.take_tenon_request() else { continue };
+            let units = d.editor.document().settings().units.clone();
+            match d.editor.document().tenon_joint(&target) {
+                Ok(joint) => {
+                    let last = self.prefs.presets.last::<skraft_model::TenonSpec>(&units);
+                    // A burst makes a new joint with the last settings, if they fit; else the box.
+                    let fits = joint.frame(last.direction).and_then(|f| f.rectangles(&last, joint.role)).is_ok();
+                    if burst && joint.current.is_none() && fits {
+                        d.editor.end_tenon();
+                        let op = skraft_model::Operation::TenonMortise { target, spec: last };
+                        let label = op.label();
+                        if let Err(e) = d.editor.apply(op) {
+                            self.toasts.push(Note::error(t!("notice.op_failed", op = label), e));
+                        }
+                    } else if self.tenon.is_none() {
+                        self.tenon = Some(Dialog::new(d.id, d.editor.document(), joint, last));
+                    } else {
+                        d.editor.end_tenon();
+                    }
+                }
+                Err(e) => {
+                    d.editor.end_tenon();
+                    self.toasts.push(Note::info(e.to_string()));
+                }
+            }
+        }
+        let Some(dialog) = &mut self.tenon else { return };
+        let Some(d) = self.docs.by_id_mut(dialog.doc) else {
+            self.tenon = None;
+            return;
+        };
+        let units = d.editor.document().settings().units.clone();
+        let names = self.prefs.presets.names::<skraft_model::TenonSpec>();
+        let op = match dialog.show(ctx, &units, &names) {
+            Answer::Open => return,
+            Answer::Cancel => None,
+            Answer::Join(spec) => {
+                self.prefs.presets.set_last(&spec);
+                Some(skraft_model::Operation::TenonMortise { target: dialog.target.clone(), spec })
+            }
+            Answer::Remove => Some(skraft_model::Operation::RemoveTenon { target: dialog.target.clone() }),
+            Answer::Preset(event, spec) => {
+                match self.prefs.presets.handle(event, &spec, &units) {
+                    Handled::Fill(spec) => dialog.fill(spec, &units),
+                    Handled::Changed(said) => self.toasts.push(Note::success(said)),
+                    Handled::Refused(why) => self.toasts.push(Note::info(why)),
+                }
+                return;
+            }
+        };
+        d.editor.end_tenon();
+        self.tenon = None;
+        if let Some(op) = op {
+            let label = op.label();
+            if let Err(e) = d.editor.apply(op) {
+                self.toasts.push(Note::error(t!("notice.op_failed", op = label), e));
+            }
+        }
+    }
+
     /// Deleting a coat that sequences lay: it leaves them, once confirmed (decision 0057).
     pub(super) fn delete_coat_prompt(&mut self, ctx: &egui::Context) {
         let Some((doc, coat, count)) = self.deleting_coat else { return };

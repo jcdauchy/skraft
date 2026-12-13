@@ -197,6 +197,8 @@ pub(crate) struct ActionBox<'a> {
     run: String,
     run_enabled: bool,
     side: Option<String>,
+    /// The side button acts at once: no « … » after its label.
+    side_acts: bool,
     guide: Option<&'a str>,
     tabs: Vec<String>,
     /// Which of its tabs hold what cannot be read.
@@ -217,6 +219,7 @@ impl<'a> ActionBox<'a> {
             run: run.into(),
             run_enabled: true,
             side: None,
+            side_acts: false,
             guide: None,
             tabs: Vec::new(),
             wrong: Vec::new(),
@@ -245,6 +248,12 @@ impl<'a> ActionBox<'a> {
     /// A button at the foot's left (handle `<id>:side`).
     pub(crate) fn side(mut self, label: impl Into<String>) -> Self {
         self.side = Some(label.into());
+        self
+    }
+
+    /// The side button does what it says at once, with no box after it: no « … ».
+    pub(crate) fn side_acts(mut self) -> Self {
+        self.side_acts = true;
         self
     }
 
@@ -324,7 +333,8 @@ impl<'a> ActionBox<'a> {
             }
             m.foot(|ui| {
                 if let Some(side) = &self.side {
-                    let r = TextButton::new(format!("{side}…")).show(ui);
+                    let label = if self.side_acts { side.clone() } else { format!("{side}…") };
+                    let r = TextButton::new(label).show(ui);
                     crate::kit::handles::publish(|| format!("{id}:side"), r.rect);
                     if r.clicked() {
                         answer = BoxAnswer::Side;

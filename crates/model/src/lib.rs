@@ -15,6 +15,7 @@ mod fast_hash;
 mod generators;
 mod history;
 mod io;
+mod joinery;
 mod links;
 pub mod measure;
 mod moves;
@@ -53,6 +54,9 @@ pub use io::export::{ExportFormat, ExportPlan};
 pub use io::file::{Content, EXTENSION, FORMAT, FileView, SeenBoard, SeenCamera, SeenProjection, VERSION};
 pub use io::skp::ImportReport;
 pub use io::step::StepReport;
+pub use joinery::tenon::{
+    MAX_TENONS, TenonDirection, TenonFace, TenonFault, TenonJoint, TenonRecipe, TenonRole, TenonShape, TenonSpec, TenonTarget,
+};
 pub use links::imprints::{ImprintPair, ImprintPlan, ImprintProbe, ImprintRecipe};
 pub use links::overlaps::{LinkOverlap, LinkOverlaps, OverlapMemo, OverlapProbe};
 pub use links::{Followed, Link, LinkMap, LinkSource, LinkState, LinkStatus};
@@ -116,6 +120,8 @@ pub enum Refusal {
     EmptyModule,
     /// Only a module or a composition is ungrouped.
     NotUngrouped,
+    /// A tenon and its mortise cannot be made (docs/tools/tenon-mortise.md).
+    Tenon(TenonFault),
     RootPlaced,
     RootDeleted,
     /// A part is not combined with itself.
@@ -354,6 +360,21 @@ impl std::fmt::Display for Refusal {
             Refusal::LinkConflict => t!("error.model.link_conflict"),
             Refusal::NothingToImprint => t!("error.model.nothing_to_imprint"),
             Refusal::BadClearance => t!("error.model.bad_clearance"),
+            Refusal::Tenon(f) => match f {
+                TenonFault::SamePart => t!("error.model.tenon_same_part"),
+                TenonFault::NoContact => t!("error.model.tenon_no_contact"),
+                TenonFault::EndNotRectangular => t!("error.model.tenon_end"),
+                TenonFault::Size => t!("error.model.tenon_size"),
+                TenonFault::Thickness => t!("error.model.tenon_thickness"),
+                TenonFault::Width => t!("error.model.tenon_width"),
+                TenonFault::Round => t!("error.model.tenon_round"),
+                TenonFault::NoFace => t!("error.model.tenon_no_face"),
+                TenonFault::RoundOnly => t!("error.model.tenon_round_only"),
+                TenonFault::Haunch => t!("error.model.tenon_haunch"),
+                TenonFault::Sides => t!("error.model.tenon_sides"),
+                TenonFault::Nothing => t!("error.model.tenon_nothing"),
+                TenonFault::Count => t!("error.model.tenon_count", max = MAX_TENONS),
+            },
             Refusal::FlattenFailed => t!("error.model.flatten_failed"),
             Refusal::NotAtPath => t!("error.model.not_at_path"),
             Refusal::BadPropKey => t!("error.model.bad_prop_key"),

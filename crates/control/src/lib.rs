@@ -180,6 +180,24 @@ pub fn methods() -> Vec<Method> {
             schema::<SignParams>,
         ),
         m(
+            "joint.inspect",
+            "Where a tenon and mortise can go: two parts whose end and face touch (`tenon`, `mortise`), or one part's end or face alone (one of them, with `at`). Gives that face (width, thickness, its axes in the part's) and the settings of the joint already there, if any.",
+            true,
+            schema::<JointParams>,
+        ),
+        m(
+            "joint.tenon_mortise",
+            "Makes a tenon on the end of one part and the mortise it cuts in the part that end touches (`tenon`, `mortise`), or a tenon alone or a mortise alone (one of them, with `at`), in one undo step; on a joint already there, changes it (only the values given). A tenon's mortise is linked: it follows it. `pending`: wait with app.wait {idle: true}.",
+            true,
+            schema::<TenonParams>,
+        ),
+        m(
+            "joint.remove",
+            "Takes a joint away: its tenons or mortises, and the mortises linked to the tenons.",
+            true,
+            schema::<JointParams>,
+        ),
+        m(
             "model.document",
             "The document's recipe, as its file holds it (not saved); solids summed up unless `brep`.",
             true,

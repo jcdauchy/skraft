@@ -51,6 +51,19 @@ impl ChamferSize {
     }
 }
 
+/// A planar face, read from the record: what a joint needs to know it by.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlanarFace {
+    /// Its plane's unit normal, its side whichever.
+    pub normal: DVec3,
+    /// Its vertices, every loop's together.
+    pub points: Vec<DVec3>,
+    /// Its edges, each by its two ends.
+    pub edges: Vec<(DVec3, DVec3)>,
+    /// One of its edges is an arc of a circle.
+    pub curved: bool,
+}
+
 /// A unit normal of a planar surface, its side whichever.
 fn plane_normal(s: &Surface) -> Option<DVec3> {
     let n = match s {
@@ -171,6 +184,35 @@ impl Solid {
             }
         }
         best
+    }
+
+    /// Its planar faces, in the record's order.
+    pub fn planar_faces(&self) -> Vec<PlanarFace> {
+        let mut faces: Vec<Option<PlanarFace>> = self
+            .record
+            .faces
+            .iter()
+            .map(|f| plane_normal(&f.surface).map(|normal| PlanarFace { normal, points: Vec::new(), edges: Vec::new(), curved: false }))
+            .collect();
+        for e in 0..self.record.edges.len() {
+            let Some(shape) = self.edge_shape(e as u32) else { continue };
+            let (a, b) = shape.ends();
+            let mut around = self.edge_faces(e as u32);
+            around.sort_unstable();
+            around.dedup();
+            for f in around {
+                if let Some(Some(face)) = faces.get_mut(f as usize) {
+                    face.edges.push((a, b));
+                    face.curved |= matches!(shape, EdgeShape::Circle { .. });
+                    for p in [a, b] {
+                        if !face.points.iter().any(|q| q.distance_squared(p) < 1e-12) {
+                            face.points.push(p);
+                        }
+                    }
+                }
+            }
+        }
+        faces.into_iter().flatten().collect()
     }
 
     /// Edge `e`'s shape.

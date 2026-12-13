@@ -85,10 +85,10 @@ impl ImprintPlan {
 }
 
 /// A part placed under the module a plan looks in.
-struct Placed {
-    path: Vec<Id>,
-    part: Id,
-    t: DAffine3,
+pub(crate) struct Placed {
+    pub(crate) path: Vec<Id>,
+    pub(crate) part: Id,
+    pub(crate) t: DAffine3,
 }
 
 /// A pair, with its parts and the source's axes in the receiver's.
@@ -141,18 +141,21 @@ pub(crate) fn boxes_meet(a: &(DVec3, DVec3), b: &(DVec3, DVec3)) -> bool {
     (0..3).all(|k| a.0[k] < b.1[k] && a.1[k] > b.0[k])
 }
 
-/// What a part's tools are made of, to tell whether it changed: its bodies but its linked ones.
+/// Is `b` left out of what its part cuts in others: a linked machining, never part of what
+/// makes a tool.
+fn left_out(p: &Part, b: &Body) -> bool {
+    let def = p.def_of(b);
+    def.source == BodySource::Linked
+}
+
+/// What a part's tools are made of, to tell whether it changed: its bodies but those left out.
 fn own_bodies(p: &Part) -> Vec<(Id, Sign, DAffine3, *const Solid)> {
-    p.bodies
-        .iter()
-        .filter(|b| p.def_of(b).source != BodySource::Linked)
-        .map(|b| (b.id, b.sign, b.placement, Arc::as_ptr(p.solid_of(b))))
-        .collect()
+    p.bodies.iter().filter(|b| !left_out(p, b)).map(|b| (b.id, b.sign, b.placement, Arc::as_ptr(p.solid_of(b)))).collect()
 }
 
 impl Document {
     /// Every part under the module `context`, with its path from it.
-    fn placed_under(&self, context: Id) -> Vec<Placed> {
+    pub(crate) fn placed_under(&self, context: Id) -> Vec<Placed> {
         fn walk(doc: &Document, at: Id, path: &mut Vec<Id>, t: DAffine3, out: &mut Vec<Placed>) {
             if path.len() > MAX_DEPTH {
                 return;
@@ -174,19 +177,15 @@ impl Document {
         out
     }
 
-    /// The solid of `part` without its linked bodies: what it is by itself.
+    /// The solid of `part` without its linked bodies: what it cuts in others.
     fn own_solid(&self, part: Id, cache: &mut BTreeMap<Id, Arc<Solid>>, solver: &mut dyn Solver) -> Result<Arc<Solid>> {
         if let Some(s) = cache.get(&part) {
             return Ok(s.clone());
         }
         let p = self.part(part)?;
-        let solid = if p.bodies.iter().any(|b| p.def_of(b).source == BodySource::Linked) {
+        let solid = if p.bodies.iter().any(|b| left_out(p, b)) {
             let list = |sign: Sign| -> Vec<(Arc<Solid>, DAffine3)> {
-                p.bodies
-                    .iter()
-                    .filter(|b| b.sign == sign && p.def_of(b).source != BodySource::Linked)
-                    .map(|b| (p.solid_of(b).clone(), b.placement))
-                    .collect()
+                p.bodies.iter().filter(|b| b.sign == sign && !left_out(p, b)).map(|b| (p.solid_of(b).clone(), b.placement)).collect()
             };
             solver.recipe(None, &list(Sign::Positive), &list(Sign::Negative), &list(Sign::Intersect))?.0
         } else {
@@ -206,6 +205,17 @@ impl Document {
             Some(placed_box(&t, self.component_bounds(part)?))
         };
         source != receiver && boxed(source).zip(boxed(receiver)).is_some_and(|(a, b)| boxes_meet(&a, &b))
+    }
+
+    /// Do the boxes of these two (paths of occurrences from the model) meet or touch?
+    pub(crate) fn boxes_touch(&self, a: &[Id], b: &[Id], tolerance: f64) -> bool {
+        let root = self.root();
+        let boxed = |path: &[Id]| {
+            let (part, t) = self.through(root, path).ok()?;
+            self.part(part).ok()?;
+            Some(placed_box(&t, self.component_bounds(part)?))
+        };
+        boxed(a).zip(boxed(b)).is_some_and(|((a0, a1), b)| boxes_meet(&(a0 - DVec3::splat(tolerance), a1 + DVec3::splat(tolerance)), &b))
     }
 
     /// The kernel's question before « Empreindre »: `sources` pointed, then `receivers`, paths
@@ -322,6 +332,11 @@ impl Document {
             }
         }
         out
+    }
+
+    /// The machining of `to` that `from`, whose axes are `pose` in its, sits in by a link.
+    pub(crate) fn machining(&self, from: Id, to: Id, pose: &DAffine3) -> Option<Id> {
+        self.live_links().iter().find(|l| l.from == from && l.to == to && l.pose.abs_diff_eq(*pose, SAME)).map(|l| l.body)
     }
 
     /// The machinings `pairs` make, and the one of each: one part in the same place of a

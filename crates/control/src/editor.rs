@@ -5,7 +5,9 @@ use std::collections::HashMap;
 
 use glam::{DMat3, DVec2, DVec3};
 use serde_json::{Value, json};
-use skraft_model::{Asset, Id, Material, Operation, PlacedPart};
+use skraft_model::{
+    Asset, Id, Material, Operation, PlacedPart, Refusal, TenonDirection, TenonFault, TenonJoint, TenonRole, TenonShape, TenonTarget,
+};
 use skraft_tools::{Editor, Key, Modifiers, OptionValue, Projection, StandardView, ToolInput, ToolKind};
 
 use crate::json::{self, v3};
@@ -15,6 +17,7 @@ use crate::params::{
 };
 use crate::params::{CloseParams, OpenParams, OptionInput, OptionSetting, SelectParams, SignName, SignParams};
 use crate::params::{FailuresParams, LogParams, RecordAction, RecordParams};
+use crate::params::{JointParams, TenonDirectionName, TenonParams, TenonShapeName};
 use crate::params::{KindName, MaterialAddParams, MaterialChooseParams, MaterialEditParams, MaterialParams, TextureInput};
 use crate::{Answer, Call, Error, Outcome};
 
@@ -46,6 +49,9 @@ pub fn call(e: &mut Editor, call: &Call) -> Option<Outcome> {
         "context.close" => call.params().map(|p| close(e, &p)),
         "context.select" => call.params().and_then(|p| select(e, &p)),
         "context.sign" => call.params().map(|p| sign(e, &p)),
+        "joint.inspect" => call.params().and_then(|p| joint_inspect(e, &p)),
+        "joint.tenon_mortise" => call.params().and_then(|p| tenon_mortise(e, &p)),
+        "joint.remove" => call.params().and_then(|p| joint_remove(e, &p)),
         "tool.state" => call.params::<NoParams>().map(|_| tool_state(e)),
         "tool.input" => call.params().and_then(|p| tool_input(e, &p)),
         "view.camera" => call.params().and_then(|p| camera(e, &p)),
@@ -60,7 +66,7 @@ pub fn call(e: &mut Editor, call: &Call) -> Option<Outcome> {
 
 /// Is `method` one the editor answers (an open document's)?
 pub fn is_editors(method: &str) -> bool {
-    ["model.", "tool.", "view.", "journal.", "components.", "materials.", "context."].iter().any(|p| method.starts_with(p))
+    ["model.", "tool.", "view.", "journal.", "components.", "materials.", "context.", "joint."].iter().any(|p| method.starts_with(p))
 }
 
 /// The editor's part of `app.state`: the tool, the level open (context, part, composition), the
@@ -283,6 +289,132 @@ fn purge(e: &mut Editor) -> Outcome {
     }
     e.purge_unused();
     Ok(library_state(e))
+}
+
+// ---- joint.* ----------------------------------------------------------------------------------
+
+fn ids(path: &[u64]) -> Vec<Id> {
+    path.iter().map(|i| Id(*i)).collect()
+}
+
+/// The joint the parameters name.
+fn target(tenon: &Option<Vec<u64>>, mortise: &Option<Vec<u64>>, at: Option<[f64; 3]>) -> Result<TenonTarget, Error> {
+    let at = at.map(DVec3::from_array);
+    match (tenon, mortise, at) {
+        (Some(t), Some(m), None) => Ok(TenonTarget::Both { tenon: ids(t), mortise: ids(m) }),
+        (Some(t), None, Some(at)) => Ok(TenonTarget::Tenon { part: ids(t), at }),
+        (None, Some(m), Some(at)) => Ok(TenonTarget::Mortise { part: ids(m), at }),
+        _ => Err(Error::BadParams("give `tenon` and `mortise`, or one of them with `at`".into())),
+    }
+}
+
+/// The joint there, or why there can be none.
+fn joint(e: &Editor, target: &TenonTarget) -> Result<TenonJoint, Error> {
+    e.document().tenon_joint(target).map_err(|err| Error::Failed(err.to_string()))
+}
+
+/// The face the joint stands on, the settings of the joint there, and whether copies of the two
+/// parts are left without their match.
+fn joint_json(j: &TenonJoint) -> Value {
+    json!({
+        "end": {
+            "width": j.face.width,
+            "thickness": j.face.thickness,
+            "origin": v3(j.face.origin),
+            "width_axis": v3(j.face.u),
+            "thickness_axis": v3(j.face.v),
+            "normal": v3(j.face.n),
+            // The end is cut aslant: `direction: along` sends the tenon along the sides; an end
+            // aslant both ways takes it only so (`square` false).
+            "aslant": j.is_aslant(),
+            "square": j.square,
+        },
+        "tenon_mortise": j.current,
+        "lonely_copies": j.lonely,
+    })
+}
+
+/// `joint.inspect`.
+fn joint_inspect(e: &Editor, p: &JointParams) -> Outcome {
+    Ok(Answer::Json(joint_json(&joint(e, &target(&p.tenon, &p.mortise, p.at)?)?)))
+}
+
+/// What a joint's operation answers: the revision, and whether the kernel still computes it.
+fn started(e: &mut Editor, op: Operation) -> Result<(u64, bool), Error> {
+    let done = e.apply(op).map_err(Error::Failed)?;
+    Ok((e.history().revision(), done.is_none()))
+}
+
+/// `joint.tenon_mortise`.
+fn tenon_mortise(e: &mut Editor, p: &TenonParams) -> Outcome {
+    let target = target(&p.tenon, &p.mortise, p.at)?;
+    let there = joint(e, &target)?;
+    let mut spec = there.current.unwrap_or_default();
+    if let Some(shape) = p.shape {
+        spec.shape = match shape {
+            TenonShapeName::Straight => TenonShape::Straight,
+            TenonShapeName::Round => TenonShape::Round,
+        };
+    }
+    if let Some(direction) = p.direction {
+        spec.direction = match direction {
+            TenonDirectionName::Square => TenonDirection::Square,
+            TenonDirectionName::Along => TenonDirection::Along,
+        };
+    }
+    // A thickness or an offset given means them, not the third.
+    if p.offset.is_some() || p.thickness.is_some() {
+        spec.third = false;
+    }
+    spec.third = p.third.unwrap_or(spec.third);
+    for (value, given) in [
+        (&mut spec.offset, p.offset),
+        (&mut spec.thickness, p.thickness),
+        (&mut spec.length, p.length),
+        (&mut spec.shoulder1, p.shoulder1),
+        (&mut spec.shoulder2, p.shoulder2),
+        (&mut spec.haunch1, p.haunch1),
+        (&mut spec.haunch2, p.haunch2),
+        (&mut spec.spacing, p.spacing),
+        (&mut spec.run, p.run),
+        (&mut spec.clearance, p.clearance),
+        (&mut spec.gap, p.gap),
+    ] {
+        if let Some(given) = given {
+            *value = given;
+        }
+    }
+    spec.count = p.count.unwrap_or(spec.count);
+    // An end aslant both ways takes a tenon along its sides alone.
+    if there.current.is_none() && p.direction.is_none() && !there.square {
+        spec.direction = TenonDirection::Along;
+    }
+    let face = match there.role {
+        TenonRole::Mortise => Ok(there.face),
+        TenonRole::Tenon => there.frame(spec.direction),
+    };
+    let face = face
+        .and_then(|f| f.rectangles(&spec, there.role).map(|_| f))
+        .map_err(|f| Error::Failed(skraft_model::Error::Invalid(Refusal::Tenon(f)).to_string()))?;
+    let (revision, pending) = started(e, Operation::TenonMortise { target, spec })?;
+    Ok(Answer::Json(json!({
+        "revision": revision,
+        // The kernel still computes it: `app.wait` with `idle`, then read the model.
+        "pending": pending,
+        "tenon_mortise": spec,
+        "end": { "width": face.width, "thickness": face.thickness },
+        "lonely_copies": there.lonely,
+    })))
+}
+
+/// `joint.remove`.
+fn joint_remove(e: &mut Editor, p: &JointParams) -> Outcome {
+    let target = target(&p.tenon, &p.mortise, p.at)?;
+    if !joint(e, &target)?.exists() {
+        return Err(Error::Failed(skraft_model::Error::Invalid(Refusal::Tenon(TenonFault::Nothing)).to_string()));
+    }
+    let (revision, pending) = started(e, Operation::RemoveTenon { target })?;
+    Ok(Answer::Json(json!({ "revision": revision, "pending": pending })))
 }
 
 // ---- model.materials, materials.* -------------------------------------------------------------

@@ -152,7 +152,7 @@ impl Document {
 
     /// [`Operation::GroupBodies`]: the bodies `ids` of `part` (each one of its own) replaced
     /// by one body of a new composition of them, where the first of them stood; returns its id.
-    pub(super) fn group_bodies(&mut self, part: Id, ids: &[Id], solver: &mut dyn Solver) -> Result<Id> {
+    pub(crate) fn group_bodies(&mut self, part: Id, ids: &[Id], solver: &mut dyn Solver) -> Result<Id> {
         let p = self.part(part)?;
         let mut children: Vec<Body> = p.bodies.iter().filter(|b| ids.contains(&b.id)).cloned().collect();
         // Several intersections alone: their union would limit, not each (docs/decisions/0045-intersection-a-third-sign.md).
