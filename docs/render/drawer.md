@@ -139,7 +139,9 @@ the square grip, the cross, the markers of the points inferred (`marker`), the g
 draw (`grip`, from `Drawer::grip`'s `PointShape`, a bar's direction brought onto the screen), a
 text turned about its corner (`turned_text`). A marker tells what a point is, a grip what a click
 takes and moves; a grip hovered or snapped grows, keeping its shape, and the diamond grips only an
-arc (the profile's), the filled diamond being the marker of a point on a face.
+arc (the profile's), the filled diamond being the marker of a point on a face. A half moon,
+a round its lower half filled (`Half`), is a grip whose value is made other than recorded: a
+fillet made smaller than its radius; hovered, it keeps its white.
 
 *Why:* the two stages had their own copies, and their selection rectangles had drifted apart.
 

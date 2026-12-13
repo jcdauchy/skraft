@@ -488,6 +488,11 @@ pub enum PointMarker {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PointShape {
     Round,
+    /// A half moon, a disc its lower half filled with its ring's colour: a value made other
+    /// than the one recorded (a fillet made smaller than its radius,
+    /// docs/tools/prism.md#fillet-grip). Hovered, it grows but keeps its white: the pick
+    /// colour next to the ring's magenta would not tell the halves apart.
+    Half,
     /// A square on the screen, its radius half its side (a corner kept on its sides' lines).
     Square,
     /// A rectangle along the world direction `along` as the screen shows it, its radius half

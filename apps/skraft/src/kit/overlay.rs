@@ -125,6 +125,10 @@ pub fn square_grip(painter: &egui::Painter, at: egui::Pos2, side: f32, fill: egu
 pub enum Grip {
     /// A disc: a point moved freely.
     Round,
+    /// A disc whose lower half is filled with the ring's colour (a half moon): a value made
+    /// other than the one recorded (a fillet made smaller than its radius,
+    /// docs/tools/prism.md#fillet-grip).
+    Half,
     /// A square, the radius half its side (a corner kept on its sides' lines).
     Square,
     /// A rectangle along `along` (a unit direction on the screen), longer than wide by
@@ -149,6 +153,17 @@ pub fn grip(painter: &egui::Painter, at: egui::Pos2, g: Grip, radius: f32, fill:
     match g {
         Grip::Round => {
             painter.circle(at, r, fill, stroke);
+        }
+        Grip::Half => {
+            painter.circle_filled(at, r, fill);
+            let half: Vec<egui::Pos2> = (0..=16)
+                .map(|i| {
+                    let a = std::f32::consts::PI * i as f32 / 16.0;
+                    at + egui::vec2(a.cos(), a.sin()) * r
+                })
+                .collect();
+            painter.add(egui::Shape::convex_polygon(half, stroke.color, egui::Stroke::NONE));
+            painter.circle_stroke(at, r, stroke);
         }
         Grip::Square => square_grip(painter, at, 2.0 * r, fill, stroke),
         Grip::Bar { along } => {

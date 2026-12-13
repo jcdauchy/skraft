@@ -1412,6 +1412,7 @@ fn overlays(ui: &mut egui::Ui, theme: &Theme) {
             (Grip::Round, 5.0, white, ring(GUIDE_INK), "Round"),
             (Grip::Round, 4.0, white, ring(AXIS_X), "Round axis"),
             (Grip::Round, 3.0, c(AXIS_X), egui::Stroke::NONE, "Round dot"),
+            (Grip::Half, 4.0, white, ring(FREE_LINE), "Half"),
             (Grip::Square, 4.0, white, ring(GUIDE_INK), "Square"),
             (Grip::Bar { along: Some(egui::vec2(1.0, 0.0)) }, 2.5, white, ring(GUIDE_INK), "Bar"),
             (Grip::Bar { along: Some(egui::vec2(1.0, -1.0).normalized()) }, 2.5, white, ring(GUIDE_INK), "Bar turned"),

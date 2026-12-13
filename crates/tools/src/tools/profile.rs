@@ -181,10 +181,37 @@ pub(crate) fn endpoint_ink() -> [f32; 4] {
     skraft_theme::Theme::default().endpoint
 }
 
+/// The radius of the fillet of the corner `i` of `p` (laid by `at` where the drawer draws),
+/// from its arc's middle to its centre, as the value `slot` of the measurements box if any: the
+/// radius made; smaller than asked (docs/tools/prism.md#fillet-grip), written « made · demandé
+/// asked », the arc asked dashed.
+pub(crate) fn asked(cx: &Cx<'_>, d: &mut Drawer<'_>, p: &[Corner], i: usize, slot: Option<usize>, at: impl Fn(DVec2) -> DVec3) {
+    let r = profile::fillet_effective(p, i).unwrap_or(p[i].fillet);
+    let m = profile::fillet_middle(p, i, r).unwrap_or(p[i].p);
+    let u = profile::fillet_bisector(p, i).unwrap_or_default();
+    let (from, to) = (at(m), at(m + u * r));
+    if !reduced(p, i) {
+        d.length_always(from, to, MAGENTA, slot);
+        return;
+    }
+    let f = |v: f64| crate::vcb::format(v, cx.units());
+    d.label(from, to, t!("tool.profile.asked", made = f(r), asked = f(p[i].fillet)), MAGENTA, slot, false);
+    if let Some(arc) = profile::fillet_arc(p, i, p[i].fillet) {
+        let points: Vec<DVec3> = (0..=32).map(|k| at(arc.at(k as f64 / 32.0))).collect();
+        d.pen(Pen::dimension(MAGENTA)).curve(&points, false);
+    }
+}
+
+/// Is the fillet of the corner `i` of `p` made smaller than its radius (its sides too short,
+/// an arc too small)?
+pub(crate) fn reduced(p: &[Corner], i: usize) -> bool {
+    profile::fillet_effective(p, i).is_some_and(|r| r < p[i].fillet - 1e-9)
+}
+
 /// Is the fillet of the corner `i` made smaller than its radius (its sides too short, an arc
 /// too small)?
 fn reduced_at(b: &BodyProfile, i: usize) -> bool {
-    profile::fillet_effective(&b.profile, i).is_some_and(|r| r < b.profile[i].fillet - 1e-9)
+    reduced(&b.profile, i)
 }
 
 /// The middle of the side `i`'s chord.
@@ -457,15 +484,9 @@ impl ProfileTool {
                     }
                 }
             }
-            // From the fillet's middle to its centre, on the bisector: the radius made, in the
-            // pick colour when smaller than asked.
-            Grip::Fillet(i) => {
-                let r = profile::fillet_effective(p, i).unwrap_or(p[i].fillet);
-                let m = profile::fillet_middle(p, i, r).unwrap_or(p[i].p);
-                let u = profile::fillet_bisector(p, i).unwrap_or_default();
-                let color = if reduced_at(b, i) { PICK } else { MAGENTA };
-                d.length_always(m.extend(z), (m + u * r).extend(z), color, Some(0));
-            }
+            // From the fillet's middle to its centre, on the bisector: the radius made; smaller
+            // than asked, the one asked too, and its arc.
+            Grip::Fillet(i) => asked(cx, d, p, i, Some(0), |q| q.extend(z)),
             // From the centre towards the cursor, the radius long, dashed.
             Grip::Radius => {
                 let Some((c, r)) = profile::circle(p) else { return };
@@ -830,14 +851,22 @@ impl ProfileTool {
                 Grip::Corner(_) | Grip::Side(_) => (4.0, PointShape::Square, INK),
                 Grip::Bulge(_) => (5.0, PointShape::Diamond, MAGENTA),
                 Grip::Radius => (5.0, PointShape::Diamond, INK),
-                // Made smaller than asked: the pick colour.
-                Grip::Fillet(i) if reduced_at(&b, i) => (4.0, PointShape::Round, PICK),
+                // Made smaller than asked: a half moon.
+                Grip::Fillet(i) if reduced_at(&b, i) => (4.0, PointShape::Half, MAGENTA),
                 Grip::Fillet(_) => (4.0, PointShape::Round, MAGENTA),
             };
             let radius = if hot { radius + 2.0 } else { radius };
-            d.grip(at, radius, Some(if hot { PICK } else { WHITE }), Some(stroke), shape);
+            // Hovered, filled with the pick colour; a half moon keeps its white.
+            let fill = if hot && shape != PointShape::Half { PICK } else { WHITE };
+            d.grip(at, radius, Some(fill), Some(stroke), shape);
         }
         self.lengths(cx, d, &b, inset);
+        // A reduced fillet's grip hovered: the radius asked and its arc.
+        if let State::Over(Grip::Fillet(i)) = self.state
+            && reduced_at(&b, i)
+        {
+            asked(cx, d, &b.profile, i, None, |q| q.extend(z));
+        }
         // A fillet held where it meets a neighbour's: the point they touch at, marked.
         if let Some(touch) = grip.and_then(|g| if let Grip::Fillet(i) = g { fillet_met(&b.profile, i) } else { None }) {
             d.marker(touch.extend(z), PointMarker::Point(endpoint_ink()));

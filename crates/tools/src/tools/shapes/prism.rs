@@ -49,7 +49,7 @@
 //! reversed (no offset).
 
 use super::*;
-use crate::tools::profile::{endpoint_ink, fillet_met, fillet_snapped};
+use crate::tools::profile::{asked, endpoint_ink, fillet_met, fillet_snapped, reduced};
 use crate::tools::{Lock, PointMarker, PointShape};
 use crate::vcb::PointRef;
 use skraft_model::{GuideShape, Operation};
@@ -1306,6 +1306,12 @@ impl Tool for PrismTool {
                 {
                     d.pen(pen(color, false)).curve(&ring(&f, &profile::rounded(&o), 0.0), true);
                 }
+                // A round held: its radius, the one asked too when made smaller, as the Profile
+                // tool's.
+                if let Some(DrawGrip::Round(i)) = self.held.as_ref().map(|h| h.grip) {
+                    let f = c.frame();
+                    asked(cx, d, &c.drawn(&f, cx.length(FILLET)), i, Some(0), |q| at3(&f, q));
+                }
                 // A diamond held: its measure dashed, the chord and the sagitta, or the radius
                 // from the centre.
                 if let Some(DrawGrip::Bend(i)) = self.held.as_ref().map(|h| h.grip) {
@@ -1328,6 +1334,7 @@ impl Tool for PrismTool {
                     }
                 }
                 // The grips of the part placed: set, under the cursor, held, or near it.
+                let p = c.drawn(&c.frame(), cx.length(FILLET));
                 for (g, at, set) in self.grips(cx, c) {
                     let hot = self.over == Some(g) || self.held.as_ref().is_some_and(|h| h.grip == g);
                     let near = self
@@ -1337,11 +1344,15 @@ impl Tool for PrismTool {
                         continue;
                     }
                     let (radius, shape) = match g {
+                        // Made smaller than asked: a half moon.
+                        DrawGrip::Round(i) if reduced(&p, i) => (4.0, PointShape::Half),
                         DrawGrip::Round(_) => (4.0, PointShape::Round),
                         DrawGrip::Bend(_) => (5.0, PointShape::Diamond),
                     };
                     let radius = if hot { radius + 2.0 } else { radius };
-                    d.grip(at, radius, Some(if hot { crate::tools::PICK } else { crate::tools::WHITE }), Some(MAGENTA), shape);
+                    // Hovered, filled with the pick colour; a half moon keeps its white.
+                    let fill = if hot && shape != PointShape::Half { crate::tools::PICK } else { crate::tools::WHITE };
+                    d.grip(at, radius, Some(fill), Some(MAGENTA), shape);
                 }
                 if let Some(cur) = self.cursor.filter(|_| self.held.is_none()) {
                     let a = c.anchor(self.reversed);

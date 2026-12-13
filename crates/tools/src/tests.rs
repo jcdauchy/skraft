@@ -4823,6 +4823,25 @@ fn prism_rounds_a_corner_next_to_a_side_it_bent() {
 }
 
 #[test]
+fn prism_round_grip_of_a_reduced_fillet_is_a_half_moon() {
+    // R400 typed on (600, 300) of a 600 × 300 outline: made 300, its grip a half moon, the
+    // radius asked written while held.
+    let mut e = top_editor(Document::new());
+    e.set_tool(ToolKind::Prism);
+    corners(&mut e, &[(0.0, 0.0), (600.0, 0.0), (600.0, 300.0), (0.0, 300.0)]);
+    let round = draw_grip(&mut e, DVec3::new(570.0, 270.0, 0.0), PointShape::Round);
+    click(&mut e, round);
+    e.input(ToolInput::Vcb("400".into()));
+    let at = e.overlay_points().into_iter().find(|g| g.shape == PointShape::Half).expect("a half moon").at;
+    click(&mut e, at);
+    assert!(
+        e.preview().drawing.lengths.iter().any(|l| l.text.contains("demandé 400") && l.slot == Some(0)),
+        "{:?}",
+        e.preview().drawing.lengths
+    );
+}
+
+#[test]
 fn prism_round_grip_snaps_where_it_meets_a_neighbour() {
     use skraft_model::kernel::profile;
     // Issue #45, while drawing: (600, 300) rounded R100, then (600, 0) dragged up to it.
@@ -5216,8 +5235,8 @@ fn profile_fillet_grip_rounds_a_corner_and_makes_it_sharp_again() {
     assert_eq!(blank_profile(&e, id).profile[2].fillet, 20.0);
     let (_, part, _) = e.document().resolve_part(&EntityPath::root(id)).unwrap();
     assert_eq!(part.shape().topology_counts(), (7, 15, 10));
-    // Too big for the sides: kept, made as big as the shorter side lets it (300), its grip in
-    // the pick colour.
+    // Too big for the sides: kept, made as big as the shorter side lets it (300), its grip a
+    // half moon.
     let m = profile::fillet_middle(&blank_profile(&e, id).profile, 2, 20.0).unwrap().extend(18.0);
     assert_eq!(fillet_grips(&e), 1, "a rounded corner's grip always shows");
     click(&mut e, m);
@@ -5225,12 +5244,16 @@ fn profile_fillet_grip_rounds_a_corner_and_makes_it_sharp_again() {
     assert_eq!(blank_profile(&e, id).profile[2].fillet, 400.0);
     assert!((profile::fillet_effective(&blank_profile(&e, id).profile, 2).unwrap() - 300.0).abs() < 1e-9);
     let m = profile::fillet_middle(&blank_profile(&e, id).profile, 2, 300.0).unwrap().extend(0.0);
-    assert!(
-        e.overlay_points().into_iter().any(|g| (g.at - m).length() < 1e-3 && g.stroke == Some(crate::tools::PICK)),
-        "reduced: the pick colour"
-    );
-    // Brought back onto the corner: sharp again.
+    assert!(e.overlay_points().into_iter().any(|g| (g.at - m).length() < 1e-3 && g.shape == PointShape::Half), "reduced: a half moon");
+    // Hovered, then taken: the radius made and the one asked, written on its radius.
+    let asked = |e: &Editor, slot: Option<usize>| {
+        e.preview().drawing.lengths.iter().any(|l| l.text.contains("300") && l.text.contains("demandé 400") && l.slot == slot)
+    };
+    e.input(ToolInput::Hover { px: px(&e, m) });
+    assert!(asked(&e, None), "{:?}", e.preview().drawing.lengths);
     click(&mut e, m);
+    assert!(asked(&e, Some(0)), "{:?}", e.preview().drawing.lengths);
+    // Brought back onto the corner: sharp again.
     click(&mut e, DVec3::new(600.0, 300.0, 18.0));
     assert_eq!(blank_profile(&e, id).profile[2].fillet, 0.0);
     // Dragged out along the bisector: the radius of the arc through the cursor.
