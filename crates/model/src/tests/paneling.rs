@@ -124,6 +124,7 @@ fn a_carcass_is_lined_by_its_panels_equal_ones_sharing_a_part() {
 /// (docs/decisions/0078-generators-parts-made-from-a-source.md).
 #[test]
 fn panels_previewed_are_taken_as_they_are() {
+    let _previews = crate::ops::previews_alone();
     let mut h = History::new(Document::new());
     let o = carcass(&mut h);
     let part = h.document().resolve(&EntityPath::root(o)).unwrap().component;
@@ -180,6 +181,7 @@ fn panels_previewed_are_taken_as_they_are() {
 /// previews): the second pass takes what the first did.
 #[test]
 fn panels_previewed_and_forgotten_between_the_passes_are_still_taken() {
+    let _previews = crate::ops::previews_alone();
     let mut h = History::new(Document::new());
     let o = carcass(&mut h);
     let part = h.document().resolve(&EntityPath::root(o)).unwrap().component;
@@ -206,7 +208,7 @@ fn panels_previewed_and_forgotten_between_the_passes_are_still_taken() {
     let Ok(Prepared::Kernel(job, previewed)) = h.document().prepare(&op) else { panic!("which panels are equal, asked of the kernel") };
     let outputs = kernel::run(&job).unwrap();
     for k in 0..80 {
-        let task = kernel::paneling::PanelTask { thickness: 1.0 + f64::from(k), ..p.task(p.faces[0].clone(), Vec::new()) };
+        let task = kernel::paneling::PanelTask { thickness: 1000.0 + f64::from(k), ..p.task(p.faces[0].clone(), Vec::new()) };
         let empty = std::sync::Arc::new(kernel::Solid::empty());
         remember_panel(&shape, &given, &task, empty, Err(String::new()), None, DAffine3::IDENTITY);
     }

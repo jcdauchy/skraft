@@ -36,6 +36,8 @@ pub(crate) use nodes::{InnerRefusals, NodeOutcome, note_refused};
 pub use nodes::{NodeRaw, RawAsk};
 pub(crate) use occurrences::is_rigid;
 pub use operation::{BodiesTo, Boolean, MAX_ARRAY, Operation, Scope};
+#[cfg(test)]
+pub(crate) use solver::previews_alone;
 pub use solver::{Previewed, SlabOf, remember_panel, remember_slab};
 pub(crate) use solver::{Recorder, Solver};
 

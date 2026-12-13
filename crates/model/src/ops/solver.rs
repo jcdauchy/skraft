@@ -167,6 +167,14 @@ static KNOWN_PANELS: std::sync::Mutex<Vec<KnownPanel>> = std::sync::Mutex::new(V
 /// How many panels are kept known: a preview's, of a few sources.
 const KNOWN_PANELS_MAX: usize = 64;
 
+/// Held by the tests that fill or read [`KNOWN_PANELS`]: one memory for the whole process, and
+/// `cargo test` runs them side by side, one forgetting or replacing the panels another reads.
+#[cfg(test)]
+pub(crate) fn previews_alone() -> std::sync::MutexGuard<'static, ()> {
+    static HELD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// A panel by what makes it: its source's fingerprint, how its faces are named, its task but
 /// for its candidates (they decide only which panel it is equal to).
 #[derive(Clone, Debug, PartialEq)]
@@ -605,6 +613,7 @@ mod tests {
             candidates: Vec::new(),
             mirrored: false,
         };
+        let _previews = previews_alone();
         remember_panel(&shape, &names, &task, Arc::new(Solid::empty()), Err(String::new()), None, DAffine3::IDENTITY);
         assert!(known_panel(&shape, &names, &task).is_some());
         assert!(known_panel(&other, &names, &task).is_none(), "another source of the same vertices");
