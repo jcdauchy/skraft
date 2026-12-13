@@ -71,7 +71,7 @@ début du titre du « Récapitulatif » le masque de même.
 La dimension standard vient de la [catégorie de la matière](materials.md) : l'épaisseur d'un
 panneau, la section d'un profilé, l'épaisseur brute d'un bois massif (la plus petite qui couvre la
 pièce et sa surcote). Une pièce dont la dimension n'est pas dans la liste forme son propre groupe,
-marqué d'un triangle dans le « Récapitulatif ». Son titre écrit la dimension en couleur
+sa dimension en orange suivie d'un triangle dans le « Récapitulatif ». Son titre écrit la dimension en couleur
 d'alerte, suivie d'« Épaisseur non standard » ou de « Section non standard » : le « + » au bout
 de cette alerte ajoute la dimension aux standards de la matière.
 

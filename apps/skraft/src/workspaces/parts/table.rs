@@ -1016,14 +1016,23 @@ fn summary(
                                     ui.spacing_mut().item_spacing.x = spacing;
                                     // The bought items' swatch is empty, their titles lined up.
                                     swatch(ui, editor, g);
-                                    // Before the title, which may be cut: never over the tools.
-                                    if matches!(g.kind, GroupKind::Material { fit: Fit::Off, .. }) {
+                                    // As its block's title: off standard, the dimension in the
+                                    // warning's colour, its mark after it — its room kept, the
+                                    // title cut before it rather than over the tools.
+                                    let off = matches!(g.kind, GroupKind::Material { fit: Fit::Off, .. });
+                                    let (name, dim) = title(g, units);
+                                    let job = summary_title(ui, &name, dim.as_deref(), off, shown);
+                                    let room = if off { 14.0 + ui.spacing().item_spacing.x } else { 0.0 };
+                                    let width = (ui.available_width() - room).max(0.0);
+                                    let r = ui
+                                        .allocate_ui(vec2(width, ui.available_height()), |ui| {
+                                            ui.add(egui::Label::new(job).selectable(false).truncate())
+                                        })
+                                        .inner;
+                                    crate::kit::handles::publish(|| format!("parts_list_summary:{k}"), r.rect);
+                                    if off {
                                         warning(ui, t!("parts_list.group.off_tip"));
                                     }
-                                    let (name, dim) = title(g, units);
-                                    let text = dim.map_or(name.clone(), |d| t!("parts_list.group.title", material = name, dim = d));
-                                    let r = ui.add(egui::Label::new(ink(text)).selectable(false).truncate());
-                                    crate::kit::handles::publish(|| format!("parts_list_summary:{k}"), r.rect);
                                 });
                             });
                         });
@@ -1107,6 +1116,29 @@ fn centre(ui: &mut egui::Ui, text: &str) {
 fn bold(ui: &egui::Ui, text: &str) -> egui::RichText {
     let size = egui::TextStyle::Body.resolve(ui.style()).size;
     egui::RichText::new(text).font(crate::kit::style::semibold(size))
+}
+
+/// A summary row's title (« CP Bouleau / 25 »): off standard, the dimension in the warning's
+/// colour, as its block's title; faint while the group is hidden.
+fn summary_title(ui: &egui::Ui, name: &str, dim: Option<&str>, off: bool, shown: bool) -> egui::text::LayoutJob {
+    let v = ui.visuals();
+    let (ink, warn) = if shown { (v.text_color(), v.warn_fg_color) } else { (v.weak_text_color(), v.warn_fg_color.gamma_multiply(0.5)) };
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let format = |color| egui::TextFormat { font_id: font.clone(), color, ..Default::default() };
+    let mut job = egui::text::LayoutJob::default();
+    match dim {
+        Some(d) => {
+            // The catalog's order, the dimension found in it with its slash, as the block's
+            // title colours them: « %{material} / %{dim} ».
+            let full = t!("parts_list.group.title", material = name, dim = d);
+            let at = full.rfind(d).unwrap_or(full.len());
+            let at = full[..at].rfind('/').unwrap_or(at);
+            job.append(&full[..at], 0.0, format(ink));
+            job.append(&full[at..], 0.0, format(if off { warn } else { ink }));
+        }
+        None => job.append(name, 0.0, format(ink)),
+    }
+    job
 }
 
 /// A group's mark before its title, its texts lined up: its material's swatch; the « Aucune »

@@ -90,7 +90,8 @@ placed, in which material, of which size, how many.
   without material; OpenCutList's « Type »), then « Matériau / Dimensions »: the material's
   swatch, the « Aucune » swatch without material, none for the bought items, the titles lined
   up, its
-  title (a warning mark off standard) and at the cell's right end its mini-tools, OpenCutList's —
+  title (off standard, as its block's: the dimension in the warning's colour, then the warning
+  mark alone, its text in its tip) and at the cell's right end its mini-tools, OpenCutList's —
   an arrow to its block (« Aller au groupe »), a pencil opening its material's box
   (`parts_list_edit:<k>`, « Modifier la matière « … » », none for the bought items nor « Aucune »),
   its eye — close together (16 pt, 2 pt apart), the kit's `Look::Mini`: fainter than the faint
