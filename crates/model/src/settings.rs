@@ -60,6 +60,9 @@ pub struct Display {
     /// While a part is open or a module edited, the rest of the model is hidden (neither
     /// drawn, picked nor inferred on) instead of faded.
     pub hide_rest_of_model: bool,
+    /// While a composition of bodies or a body (its profile) is open, the rest of the part is
+    /// hidden (neither drawn, inferred on nor framed) instead of faded.
+    pub hide_rest_of_part: bool,
     /// The occurrences hidden by the user are drawn faded, picked and inferred on, as if
     /// shown (to find them, show them again).
     pub show_hidden: bool,
@@ -78,6 +81,7 @@ impl Default for Display {
             section_active: false,
             guides: true,
             hide_rest_of_model: false,
+            hide_rest_of_part: false,
             show_hidden: false,
             xray: false,
         }

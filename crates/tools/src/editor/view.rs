@@ -474,12 +474,19 @@ impl Editor {
         };
         // Outside the context being edited: faded, or hidden with the rest of the model.
         let hide_rest_of_model = doc.settings().display.hide_rest_of_model;
+        // Inside the part, outside the level open in it — a composition, a body —: faded, or
+        // hidden with the rest of the part (docs/model/bodies.md#edit-levels).
+        let hide_rest_of_part = doc.settings().display.hide_rest_of_part;
         let opened_source = self.generator_edit.as_ref().map(|e| e.source.clone());
         let outside = |p: &crate::scene::Placement| match (&opened_source, &open) {
             // The generator open: all but its source (docs/decisions/0078).
             (Some(s), _) => p.entity_path() != *s,
             (None, Some(o)) => p.entity_path() != *o,
             (None, None) => !p.path.starts_with(&self.context),
+        };
+        // The part's shape around a composition open: the rest of the part, not of the model.
+        let rest_of_part = |p: &crate::scene::Placement| {
+            opened_source.is_none() && open.as_ref().is_some_and(|o| !o.composition.is_empty() && p.entity_path() == o.part_path())
         };
         // Hidden by the user: not drawn, or faded and see-through with the hidden shown
         // (docs/tools/interaction.md#hiding).
@@ -493,7 +500,8 @@ impl Editor {
             if p.stand_in { preview.hide_stand_in } else { !preview.hides.is_empty() && preview.hides.contains(&p.entity_path()) }
         };
         let hidden = |p: &&crate::scene::Placement| {
-            (hide_rest_of_model && outside(p))
+            (hide_rest_of_model && outside(p) && !rest_of_part(p))
+                || (hide_rest_of_part && rest_of_part(p))
                 || (p.hidden && !show_hidden && !shown_now(p))
                 || hidden_now(p)
                 || under_any(&hidden_deep, &p.path, 0)
@@ -582,8 +590,10 @@ impl Editor {
             // context (docs/model/bodies.md#edit-levels).
             let open_body = self.profile_body();
             let faded = |id: Id| open_body.is_some_and(|o| o != id);
+            // With the rest of the part hidden: none around a body open, its outline alone.
+            let shown = |_: Id| !(hide_rest_of_part && open_body.is_some());
             // A positive body moved without a copy is drawn only where it goes, as a tool.
-            for b in r.blanks.iter().filter(|b| !(hide_original && selected.contains(&b.body))) {
+            for b in r.blanks.iter().filter(|b| !(hide_original && selected.contains(&b.body)) && shown(b.body)) {
                 let (key, placement) = drawn(b);
                 let p = ViewPlacement {
                     transform: t * placement,
@@ -597,7 +607,7 @@ impl Editor {
             }
             let (mut tools, mut tool_ghosts, mut tool_faint): (Batches, Batches, Batches) = (Vec::new(), Vec::new(), Vec::new());
             // A tool moved without a copy is drawn only where it goes.
-            for tool in r.tools.iter().filter(|tool| !(hide_original && selected.contains(&tool.body))) {
+            for tool in r.tools.iter().filter(|tool| !(hide_original && selected.contains(&tool.body)) && shown(tool.body)) {
                 // A ghost, a little more opaque than a blank; one that failed opaque (docs/model/bodies.md).
                 let look = match (tool.failed, tool.intersect, tool.linked) {
                     (true, ..) => Look::FailedTool,
@@ -625,11 +635,9 @@ impl Editor {
                 push_to(out, key, p);
             }
             // The machinings inside compositions: faint ghosts, with their composition (docs/model/bodies.md#compositions).
-            for tool in r
-                .nested
-                .iter()
-                .filter(|n| !(hide_original && selected.contains(&n.body)) && !body_swaps.is_some_and(|s| s.contains_key(&n.body)))
-            {
+            for tool in r.nested.iter().filter(|n| {
+                !(hide_original && selected.contains(&n.body)) && !body_swaps.is_some_and(|s| s.contains_key(&n.body)) && shown(n.body)
+            }) {
                 let look = match (tool.failed, tool.intersect) {
                     (true, _) => Look::FailedTool,
                     (false, true) => Look::Intersect,
@@ -648,8 +656,9 @@ impl Editor {
             v.batches.extend(tools);
             v.batches.extend(tool_ghosts);
             v.batches.extend(tool_faint);
-            // Around a node open: the bodies of the levels above, faded, each where it is.
-            for (key, transform, sign) in around_node.iter().flatten() {
+            // Around a node open: the bodies of the levels above, faded, each where it is —
+            // hidden with the rest of the part.
+            for (key, transform, sign) in around_node.iter().flatten().filter(|_| !hide_rest_of_part) {
                 let look = match sign {
                     skraft_model::Sign::Positive => Look::Blank,
                     skraft_model::Sign::Negative => Look::Tool,

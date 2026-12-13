@@ -129,6 +129,9 @@ impl SkraftApp {
             ui.label(t!("prefs.model.hide_rest_of_model"));
             ui.checkbox(&mut s.display.hide_rest_of_model, "").tip(t!("prefs.model.hide_rest_of_model_tip"));
             ui.end_row();
+            ui.label(t!("prefs.model.hide_rest_of_part"));
+            ui.checkbox(&mut s.display.hide_rest_of_part, "").tip(t!("prefs.model.hide_rest_of_part_tip"));
+            ui.end_row();
         });
         crate::kit::style::settings_section(ui, &t!("prefs.model.units"));
         crate::kit::style::settings_grid(ui, "model_units", |ui| {

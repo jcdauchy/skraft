@@ -136,6 +136,7 @@ icon!(SORT_NAME, "sort_name");
 icon!(SORT_ASCENDING, "sort_ascending");
 icon!(SORT_DESCENDING, "sort_descending");
 icon!(HIDE_REST, "hide_rest");
+icon!(HIDE_REST_PART, "hide_rest_part");
 icon!(BOUGHT, "bought");
 icon!(EXISTING, "existing");
 icon!(HELP, "help");
@@ -198,6 +199,7 @@ pub fn command(id: &str) -> Option<ImageSource<'static>> {
         "view.silhouettes" => SILHOUETTES,
         "view.xray" => XRAY,
         "view.hide_rest_of_model" => HIDE_REST,
+        "view.hide_rest_of_part" => HIDE_REST_PART,
         "view.show_hidden" => EYE,
         "view.materials" => MATERIALS,
         "view.section" => SECTION,

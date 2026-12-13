@@ -50,6 +50,7 @@ impl Editor {
         self.message = None;
         self.clear_locks();
         self.reference = None;
+        self.sync_rest_of_part();
     }
 
     /// The tool waiting under the active one back, as it was. `done`: the tool over it did its
@@ -71,6 +72,7 @@ impl Editor {
         self.message = None;
         self.clear_locks();
         self.reference = None;
+        self.sync_rest_of_part();
     }
 
     /// Is the active tool held over another by the other modifier?

@@ -249,6 +249,15 @@ impl RecipeMeshes {
     }
 }
 
+/// A level open inside a part, below the part itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    /// A composition of bodies: its bodies, the recipe shown.
+    Composition,
+    /// A body, its profile edited: its outline alone, no body of the recipe.
+    Profile,
+}
+
 /// A guide placed in the world (docs/tools/tape-measure.md): drawn and inferred on.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneGuide {
@@ -280,6 +289,10 @@ pub struct DisplayScene {
     /// While the rest of the model is hidden, `active`: only what lies under it is picked,
     /// inferred on and framed (empty: everything).
     shown_under: Vec<Id>,
+    /// The level open in the part whose surroundings are hidden, the rest of the part hidden
+    /// (docs/model/bodies.md#edit-levels): the recipe's pieces are inferred on, and framed with
+    /// the rest of the model hidden, around a composition only.
+    rest_of_part_hidden: Option<Level>,
     /// The occurrences hidden are shown (picked, inferred on and framed).
     show_hidden: bool,
     /// Occurrences (their chains) a tool shows though hidden, and those it hides: picked and
@@ -552,10 +565,13 @@ impl DisplayScene {
         self.recipe_places.first().map(|(p, _, _)| p.path.as_slice())
     }
 
-    /// The recipe's pieces placed, with their meshes.
+    /// The recipe's pieces placed, with their meshes: none around a profile open, the rest of
+    /// the part hidden.
     fn recipe_pieces(&self) -> impl Iterator<Item = (&Placement, &PartMesh, Piece)> {
+        let shown = self.rest_of_part_hidden != Some(Level::Profile);
         self.recipe_places
             .iter()
+            .filter(move |_| shown)
             .filter_map(|(p, key, piece)| self.definitions.get(key).and_then(|d| d.parts.first()).map(|m| (p, m, *piece)))
     }
 
@@ -719,6 +735,12 @@ impl DisplayScene {
     pub fn set_active(&mut self, chain: Vec<Id>, hide_rest_of_model: bool) {
         self.shown_under = if hide_rest_of_model { chain.clone() } else { Vec::new() };
         self.active = chain;
+    }
+
+    /// The level open in the part whose surroundings are hidden; `None`: the rest of the part
+    /// shown.
+    pub fn set_rest_of_part_hidden(&mut self, level: Option<Level>) {
+        self.rest_of_part_hidden = level;
     }
 
     /// Is `p` shown: neither in the rest of the model, hidden, nor hidden by the user (but
@@ -967,6 +989,20 @@ impl DisplayScene {
 
     /// World bounds of everything drawn.
     pub fn bounds(&self) -> Option<(DVec3, DVec3)> {
+        self.bounds
+    }
+
+    /// World bounds of what zoom extents frames: everything drawn, but a composition's bodies
+    /// alone while the rest of the model and the rest of the part are both hidden (a profile
+    /// open: the editor frames its body). [`DisplayScene::bounds`] stays the whole part's,
+    /// which the projection's depth needs.
+    pub fn framed_bounds(&self) -> Option<(DVec3, DVec3)> {
+        if self.rest_of_part_hidden == Some(Level::Composition) && !self.shown_under.is_empty() {
+            let kept = self.recipe_pieces().filter_map(|(p, m, _)| placed_bounds(&p.transform, m)).reduce(|a, b| union(Some(a), b));
+            if kept.is_some() {
+                return kept;
+            }
+        }
         self.bounds
     }
 
