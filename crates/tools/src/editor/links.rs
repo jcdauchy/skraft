@@ -253,6 +253,11 @@ impl Editor {
         self.tenon_ready.take()
     }
 
+    /// The parts « Faux tenons » picked, once: its box to show.
+    pub fn take_loose_request(&mut self) -> Option<(Vec<Id>, Vec<Id>)> {
+        self.loose_ready.take()
+    }
+
     /// « Tenon et mortaise »'s box closed: its parts are no longer marked.
     pub fn end_tenon(&mut self) {
         self.asked_marks = None;

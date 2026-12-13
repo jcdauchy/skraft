@@ -109,6 +109,8 @@ pub struct Editor {
     imprint_ready: Option<skraft_model::ImprintPlan>,
     /// What « Tenon et mortaise » picked, until the app takes it for its box.
     tenon_ready: Option<(skraft_model::TenonTarget, bool)>,
+    /// The parts « Faux tenons » picked, until the app takes them for its box.
+    loose_ready: Option<(Vec<Id>, Vec<Id>)>,
     /// The parts seated in one part that overlap, as the kernel last answered.
     link_overlaps: skraft_model::LinkOverlaps,
     overlap_memo: skraft_model::OverlapMemo,
@@ -363,6 +365,7 @@ impl Editor {
             asked_marks: None,
             imprint_ready: None,
             tenon_ready: None,
+            loose_ready: None,
             link_overlaps: Default::default(),
             overlap_memo: Default::default(),
             overlap_ask: None,
@@ -2292,6 +2295,10 @@ impl Editor {
             Command::Tenon { target, burst, shown } => {
                 self.asked_marks = Some(*shown);
                 self.tenon_ready = Some((target, burst));
+            }
+            Command::Loose { first, second, shown } => {
+                self.asked_marks = Some(*shown);
+                self.loose_ready = Some((first, second));
             }
             Command::PaintWith(m) => self.paint = m,
             Command::Capture(request) => self.capture = Some(request),

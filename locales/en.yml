@@ -1358,6 +1358,38 @@ imprint:
   bad_value: "unreadable value"
   ok: "Imprint"
 
+# The box of « Faux tenons » (docs/tools/loose-tenons.md).
+loose_box:
+  title: "Loose tenons"
+  contact: "Contact: %{length} × %{width}"
+  contact_view: "Where the parts touch"
+  kind: "Type"
+  dowel: "Dowel"
+  dowel_tip: "A wooden cylinder in two holes"
+  domino: "Domino"
+  domino_tip: "A loose tenon with round narrow sides"
+  biscuit: "Biscuit"
+  biscuit_tip: "A flat oval wafer in a slot cut by a disc"
+  size: "Element"
+  custom: "Custom"
+  diameter: "Diameter"
+  width: "Width"
+  share: "Share"
+  half: "Half and half"
+  third_first: "A third in A"
+  third_second: "Two thirds in A"
+  places: "Places"
+  count: "Number"
+  margin: "From the ends"
+  spacing: "Spacing (0: even)"
+  across: "Across"
+  centred: "Centred"
+  from_side: "From the face"
+  offset: "Face distance"
+  housings: "Housings"
+  clearance: "Clearance"
+  play: "Width play"
+
 # The box of « Tenon et mortaise » (docs/tools/tenon-mortise.md).
 tenon_box:
   remove: "Remove"
@@ -1472,6 +1504,14 @@ status:
     next_failed: "the next task failed: %{error}"
 
 tool:
+  loose:
+    name: "Loose tenons"
+    hint:
+      first: "Click part A"
+      second: "Click part B, which touches part A"
+    step:
+      first: "Choose the first part"
+      second: "Choose the second part"
   tenon:
     name: "Mortise and tenon"
     hint:
@@ -2159,6 +2199,8 @@ operation:
   set_clearance: "Set the Imprint"
   tenon_mortise: "Mortise and tenon"
   remove_tenon: "Remove the joint"
+  loose: "Loose tenons"
+  remove_loose: "Remove the loose tenons"
   slice: "Slice"
   detach: "Detach"
   set_slice: "Edit the Slicing"
@@ -2246,6 +2288,9 @@ unit:
   foot: "Feet"
 
 default_name:
+  dowel: "Dowel"
+  domino: "Domino"
+  biscuit: "Biscuit"
   model: "$t(common.model)"
   module: "$t(common.module)"
   part: "$t(common.part)"
@@ -2379,6 +2424,11 @@ error:
     tenon_haunch: "a haunch cannot go past the tenon's length"
     tenon_sides: "a tenon along the sides needs parallel sides"
     tenon_nothing: "no joint to take away here"
+    loose_same_part: "two parts are needed"
+    loose_no_contact: "no face of one part touches a face of the other"
+    loose_size: "a dimension is zero, negative or out of range"
+    loose_room: "the elements do not fit where the two parts touch"
+    loose_count: "the number of elements goes from 1 to %{max}"
     generated_body: "generated part: it follows its source part. Change the source part, or detach the part"
     bad_generator: "impossible generator: its settings are wrong, or the part is already a source"
     not_generated: "this part was not made by a generator"

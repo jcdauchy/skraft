@@ -65,6 +65,13 @@ pub struct BodyDef {
     /// from, for the joint to be changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tenon: Option<crate::TenonRecipe>,
+    /// A dowel, a domino or a biscuit, or one of its housings (docs/tools/loose-tenons.md).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loose: Option<crate::LooseRecipe>,
+    /// On a housing of loose tenons: what it moves with, or what moves with it
+    /// (docs/tools/loose-tenons.md#following).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follow: Option<crate::Follow>,
     /// Its typed properties (docs/model/properties.md).
     #[serde(default, skip_serializing_if = "Props::is_empty")]
     pub props: Props,
@@ -85,6 +92,8 @@ impl BodyDef {
             kept_faces_of: 0,
             imprint: None,
             tenon: None,
+            loose: None,
+            follow: None,
             props: Props::default(),
         }
     }

@@ -34,7 +34,8 @@ it, a headless session's work ends with it.
 `occurrences` then its `entity`) makes a tenon on the first part's end and the mortise in the \
 second, or changes the joint there; one part with `at` (a point on its end or face) makes a \
 tenon or a mortise alone; `joint_inspect` first gives the face's size, `joint_remove` takes a \
-joint away.
+joint away; `joint_loose` puts \
+dowels, dominos or biscuits between two parts that touch.
 - Materials: `model_materials` lists the catalog; `materials_add`, `materials_edit` (a texture \
 from an image file, `path`), `materials_choose` (what the paint tool lays).
 - `ui_*` tools (when connected to the window) send real input: clicks on named widgets \

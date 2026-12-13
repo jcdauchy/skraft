@@ -54,6 +54,8 @@ pub use io::export::{ExportFormat, ExportPlan};
 pub use io::file::{Content, EXTENSION, FORMAT, FileView, SeenBoard, SeenCamera, SeenProjection, VERSION};
 pub use io::skp::ImportReport;
 pub use io::step::StepReport;
+pub use joinery::follow::{Carried, Follow};
+pub use joinery::loose::{Biscuit, LooseContact, LooseFault, LooseJoint, LooseKind, LooseRecipe, LooseSpec, MAX_LOOSE};
 pub use joinery::tenon::{
     MAX_TENONS, TenonDirection, TenonFace, TenonFault, TenonJoint, TenonRecipe, TenonRole, TenonShape, TenonSpec, TenonTarget,
 };
@@ -122,6 +124,8 @@ pub enum Refusal {
     NotUngrouped,
     /// A tenon and its mortise cannot be made (docs/tools/tenon-mortise.md).
     Tenon(TenonFault),
+    /// Dowels, dominos or biscuits cannot be placed (docs/tools/loose-tenons.md).
+    Loose(LooseFault),
     RootPlaced,
     RootDeleted,
     /// A part is not combined with itself.
@@ -360,6 +364,14 @@ impl std::fmt::Display for Refusal {
             Refusal::LinkConflict => t!("error.model.link_conflict"),
             Refusal::NothingToImprint => t!("error.model.nothing_to_imprint"),
             Refusal::BadClearance => t!("error.model.bad_clearance"),
+            Refusal::Loose(f) => match f {
+                LooseFault::SamePart => t!("error.model.loose_same_part"),
+                LooseFault::NoContact => t!("error.model.loose_no_contact"),
+                LooseFault::Size => t!("error.model.loose_size"),
+                LooseFault::Room => t!("error.model.loose_room"),
+                LooseFault::Count => t!("error.model.loose_count", max = MAX_LOOSE),
+                LooseFault::Nothing => t!("error.model.tenon_nothing"),
+            },
             Refusal::Tenon(f) => match f {
                 TenonFault::SamePart => t!("error.model.tenon_same_part"),
                 TenonFault::NoContact => t!("error.model.tenon_no_contact"),

@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use skraft_model::{
     Asset, Id, Material, Operation, PlacedPart, Refusal, TenonDirection, TenonFault, TenonJoint, TenonRole, TenonShape, TenonTarget,
 };
+use skraft_model::{Biscuit, LooseKind};
 use skraft_tools::{Editor, Key, Modifiers, OptionValue, Projection, StandardView, ToolInput, ToolKind};
 
 use crate::json::{self, v3};
@@ -19,6 +20,7 @@ use crate::params::{CloseParams, OpenParams, OptionInput, OptionSetting, SelectP
 use crate::params::{FailuresParams, LogParams, RecordAction, RecordParams};
 use crate::params::{JointParams, TenonDirectionName, TenonParams, TenonShapeName};
 use crate::params::{KindName, MaterialAddParams, MaterialChooseParams, MaterialEditParams, MaterialParams, TextureInput};
+use crate::params::{LooseKindName, LooseParams};
 use crate::{Answer, Call, Error, Outcome};
 
 /// Answers `call` if it is one of the editor's methods (`model.*`, `tool.*`, `view.*`,
@@ -52,6 +54,8 @@ pub fn call(e: &mut Editor, call: &Call) -> Option<Outcome> {
         "joint.inspect" => call.params().and_then(|p| joint_inspect(e, &p)),
         "joint.tenon_mortise" => call.params().and_then(|p| tenon_mortise(e, &p)),
         "joint.remove" => call.params().and_then(|p| joint_remove(e, &p)),
+        "joint.loose" => call.params().and_then(|p| joint_loose(e, &p)),
+        "joint.loose_remove" => call.params().and_then(|p| loose_remove(e, &p)),
         "tool.state" => call.params::<NoParams>().map(|_| tool_state(e)),
         "tool.input" => call.params().and_then(|p| tool_input(e, &p)),
         "view.camera" => call.params().and_then(|p| camera(e, &p)),
@@ -414,6 +418,67 @@ fn joint_remove(e: &mut Editor, p: &JointParams) -> Outcome {
         return Err(Error::Failed(skraft_model::Error::Invalid(Refusal::Tenon(TenonFault::Nothing)).to_string()));
     }
     let (revision, pending) = started(e, Operation::RemoveTenon { target })?;
+    Ok(Answer::Json(json!({ "revision": revision, "pending": pending })))
+}
+
+/// `joint.loose`.
+fn joint_loose(e: &mut Editor, p: &LooseParams) -> Outcome {
+    let (first, second) = (ids(&p.first), ids(&p.second));
+    let there = e.document().loose_joint(&first, &second).map_err(|err| Error::Failed(err.to_string()))?;
+    let mut spec = there.current.unwrap_or_default();
+    if let Some(kind) = p.kind {
+        spec.kind = match kind {
+            LooseKindName::Dowel => LooseKind::Dowel,
+            LooseKindName::Domino => LooseKind::Domino,
+            LooseKindName::Biscuit => LooseKind::Biscuit,
+        };
+    }
+    if let Some(number) = p.biscuit {
+        spec.biscuit = match number {
+            0 => Biscuit::No0,
+            10 => Biscuit::No10,
+            20 => Biscuit::No20,
+            _ => return Err(Error::BadParams("joint.loose: `biscuit` is 0, 10 or 20".into())),
+        };
+    }
+    for (value, given) in [
+        (&mut spec.thickness, p.thickness),
+        (&mut spec.width, p.width),
+        (&mut spec.length, p.length),
+        (&mut spec.margin, p.margin),
+        (&mut spec.spacing, p.spacing),
+        (&mut spec.share, p.share),
+        (&mut spec.clearance, p.clearance),
+        (&mut spec.play, p.play),
+        (&mut spec.gap, p.gap),
+    ] {
+        if let Some(given) = given {
+            *value = given;
+        }
+    }
+    spec.count = p.count.unwrap_or(spec.count);
+    if let Some(offset) = p.offset {
+        (spec.centred, spec.offset) = (false, offset);
+    }
+    // A new joint whose places are not asked for takes those fitting the contact.
+    if there.current.is_none() && p.margin.is_none() && p.count.is_none() && p.spacing.is_none() {
+        spec = there.contact.fitted(spec);
+    }
+    there.contact.places(&spec).map_err(|f| Error::Failed(skraft_model::Error::Invalid(Refusal::Loose(f)).to_string()))?;
+    let (revision, pending) = started(e, Operation::Loose { first, second, spec })?;
+    Ok(Answer::Json(json!({
+        "revision": revision,
+        "pending": pending,
+        "loose": spec,
+        "contact": { "length": there.contact.length, "width": there.contact.width },
+        "lonely_copies": there.lonely,
+    })))
+}
+
+/// `joint.loose_remove`.
+fn loose_remove(e: &mut Editor, p: &LooseParams) -> Outcome {
+    let (first, second) = (ids(&p.first), ids(&p.second));
+    let (revision, pending) = started(e, Operation::RemoveLoose { first, second })?;
     Ok(Answer::Json(json!({ "revision": revision, "pending": pending })))
 }
 

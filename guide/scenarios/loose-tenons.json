@@ -1,0 +1,32 @@
+{
+  "summary": "A rail joined to a leg by dowels (guide/fr/loose-tenons.md).",
+  "steps": [
+    { "call": "view.camera", "params": { "perspective": true, "eye": [1250, -1250, 1100], "target": [120, 30, 320] } },
+    { "note": "A leg and a rail against it.",
+      "call": "tool.input", "params": { "inputs": [{ "tool": "cuboid" }, { "click": { "at": [0, 0, 0] } }, { "vcb": "40;60" }, { "vcb": "500" }] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "call": "tool.input", "params": { "inputs": [{ "click": { "at": [100, -500, 0] } }, { "vcb": "300;60" }, { "vcb": "20" }, { "tool": "select" }] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "call": "tool.input", "params": { "inputs": [{ "tool": "move" }, { "click": { "at": [250, -470, 20] } }, { "click": { "at": [100, -500, 0] } }, { "vcb": "<-60;500;300>" }, { "tool": "select" }] } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "call": "context.select", "params": { "ids": [] } },
+    { "call": "ui.click", "params": { "where": { "handle": "ribbon_tab:compose" } }, "window": true },
+    { "shot": "loose-01-tool", "around": ["ribbon_label:modelling/compose/joints", "ribbon:tool.loose_tenons"], "mark": ["ribbon:tool.loose_tenons"] },
+    { "note": "The rail, A, then the leg, B: the box asks what goes between them.",
+      "call": "tool.input", "params": { "inputs": [{ "tool": "loose_tenons" }, { "click": { "at": [200, 30, 320] } }, { "click": { "at": [20, 0, 450] } }] } },
+    { "call": "app.wait", "params": { "idle": true }, "window": true },
+    { "shot": "loose-02-dialog", "around": "modal", "mark": ["loose.ok"] },
+    { "call": "ui.click", "params": { "where": { "handle": "loose.ok" } }, "window": true },
+    { "call": "app.wait", "params": { "idle": true }, "window": true },
+    { "note": "The box itself did it.", "call": "model.geometry", "params": { "volume": false }, "expect": { "/total": 4 }, "window": true },
+    { "note": "The same joint, as an AI assistant makes it.",
+      "call": "joint.loose", "params": { "first": [9], "second": [5], "margin": 15 } },
+    { "call": "app.wait", "params": { "idle": true } },
+    { "call": "tool.input", "params": { "inputs": [{ "tool": "select" }] } },
+    { "call": "context.select", "params": { "ids": [] } },
+    { "call": "view.camera", "params": { "perspective": true, "eye": [430, -470, 540], "target": [50, 30, 310] } },
+    { "note": "The leg hidden: the dowels out of the rail's end.",
+      "call": "ui.click", "params": { "where": { "handle": "navigator:eye:5" } }, "window": true },
+    { "shot": "loose-03-dowels" }
+  ]
+}

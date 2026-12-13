@@ -13,6 +13,7 @@ mod guides;
 mod history;
 mod library;
 mod links;
+mod loose;
 mod machinings;
 mod materials;
 mod nodes;

@@ -360,6 +360,16 @@ fn samples() -> Vec<Sample> {
             h.apply(Operation::TenonMortise { target: target.clone(), spec: super::tenon::spec() }).unwrap();
             Operation::RemoveTenon { target }
         },
+        // Dowels between two parts (docs/tools/loose-tenons.md).
+        |h| {
+            let (rail, leg) = super::tenon::rail_and_leg(h, DAffine3::IDENTITY);
+            Operation::Loose { first: vec![rail], second: vec![leg], spec: super::loose::spec() }
+        },
+        |h| {
+            let (rail, leg) = super::tenon::rail_and_leg(h, DAffine3::IDENTITY);
+            h.apply(Operation::Loose { first: vec![rail], second: vec![leg], spec: super::loose::spec() }).unwrap();
+            Operation::RemoveLoose { first: vec![rail], second: vec![leg] }
+        },
         // Links (docs/decisions/0055-linked-bodies-through-imprints.md): a rail's tenon imprinted
         // in a leg, or the links of a table whose first rail moved.
         |h| {

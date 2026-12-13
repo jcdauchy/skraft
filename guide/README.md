@@ -168,6 +168,7 @@ page is in a part and every heading's French is its keys'.
 - [La bibliothèque](fr/library.md) · [The library](en/library.md)
 - [Empreindre](fr/imprint.md) · [Imprint](en/imprint.md)
 - [Tenon et mortaise](fr/tenon-mortise.md)
+- [Faux tenons](fr/loose-tenons.md)
 
 #### Inspecter · `ribbon.tab.inspect`
 

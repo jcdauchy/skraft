@@ -84,6 +84,8 @@ pub struct SkraftApp {
     imprint: Option<crate::workspaces::modelling::dialogs::imprint::Dialog>,
     /// The box of « Tenon et mortaise » open.
     tenon: Option<crate::workspaces::modelling::dialogs::tenon::Dialog>,
+    /// The box of « Faux tenons » open.
+    loose: Option<crate::workspaces::modelling::dialogs::loose::Dialog>,
     /// A coat to delete that sequences lay, waiting for its confirmation: its document, its id,
     /// how many sequences (decision 0057).
     deleting_coat: Option<(u64, skraft_model::Id, usize)>,
@@ -266,6 +268,7 @@ pub(crate) fn tool_of(id: &str) -> Option<ToolKind> {
         "tool.trim" => ToolKind::Trim,
         "tool.paneling" => ToolKind::Paneling,
         "tool.tenon_mortise" => ToolKind::Tenon,
+        "tool.loose_tenons" => ToolKind::Loose,
         "tool.round" => ToolKind::Round,
         "tool.chamfer" => ToolKind::Chamfer,
         "tool.taper" => ToolKind::Taper,
@@ -377,6 +380,7 @@ impl SkraftApp {
             component_box: None,
             imprint: None,
             tenon: None,
+            loose: None,
             deleting_coat: None,
             quit_ok: false,
             #[cfg(target_arch = "wasm32")]
@@ -650,6 +654,7 @@ impl eframe::App for SkraftApp {
         self.component_dialog(&ctx);
         self.imprint_dialog(&ctx);
         self.tenon_dialog(&ctx);
+        self.loose_dialog(&ctx);
         self.view_picker_dialog(&ctx);
         for a in actions {
             self.act(a);

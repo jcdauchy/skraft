@@ -457,6 +457,51 @@ pub enum TenonShapeName {
     Round,
 }
 
+/// `joint.loose`, `joint.loose_remove`: dowels, dominos or biscuits between two parts that
+/// touch. Lengths in mm. What is not given keeps the value of the joint there, else the default.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LooseParams {
+    /// One part: `model.geometry`'s path, occurrences then entity.
+    pub first: Vec<u64>,
+    /// The other, which the first touches.
+    pub second: Vec<u64>,
+    /// `dowel` (default), `domino` or `biscuit`.
+    pub kind: Option<LooseKindName>,
+    /// A dowel's diameter, a domino's thickness (default 8).
+    pub thickness: Option<f64>,
+    /// A domino's width (default 22).
+    pub width: Option<f64>,
+    /// A dowel's or a domino's length (default 40).
+    pub length: Option<f64>,
+    /// A biscuit's number: 0, 10 or 20 (default).
+    pub biscuit: Option<u32>,
+    /// How many, along the contact (default 2).
+    pub count: Option<u32>,
+    /// From each end of the contact to the outer centres (default 30).
+    pub margin: Option<f64>,
+    /// Between two centres; 0 (default): spread evenly.
+    pub spacing: Option<f64>,
+    /// From the contact's reference side to the centres; not given: centred.
+    pub offset: Option<f64>,
+    /// The share of the length in the first part (default 0.5).
+    pub share: Option<f64>,
+    /// Added all round each housing's section (default 0).
+    pub clearance: Option<f64>,
+    /// Added to a domino housing's width (default 0).
+    pub play: Option<f64>,
+    /// Added to each housing's depth (default 1).
+    pub gap: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LooseKindName {
+    Dowel,
+    Domino,
+    Biscuit,
+}
+
 /// `context.open`.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

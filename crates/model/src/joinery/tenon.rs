@@ -938,7 +938,7 @@ impl Document {
         let p = self.part(part)?;
         let plain = |b: &&Body| {
             let d = p.def_of(b);
-            d.source == BodySource::Local && d.tenon.is_none()
+            d.source == BodySource::Local && d.tenon.is_none() && d.follow.is_none()
         };
         let made_the_end = p.bodies.iter().filter(plain).filter(|b| b.sign != Sign::Positive).any(|b| {
             p.solid_of(b).planar_faces().iter().any(|f| {

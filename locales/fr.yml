@@ -1491,6 +1491,38 @@ imprint:
   bad_value: "valeur illisible"
   ok: "Empreindre"
 
+# The box of « Faux tenons » (docs/tools/loose-tenons.md).
+loose_box:
+  title: "Faux tenons"
+  contact: "Contact : %{length} × %{width}"
+  contact_view: "Contact des deux pièces"
+  kind: "Type"
+  dowel: "Tourillon"
+  dowel_tip: "Un cylindre de bois dans deux trous"
+  domino: "Domino"
+  domino_tip: "Un faux tenon aux petits côtés arrondis"
+  biscuit: "Lamelle"
+  biscuit_tip: "Une galette ovale dans une rainure fraisée au disque"
+  size: "Élément"
+  custom: "Libre"
+  diameter: "Diamètre"
+  width: "Largeur"
+  share: "Répartition"
+  half: "Moitié-moitié"
+  third_first: "Un tiers dans A"
+  third_second: "Deux tiers dans A"
+  places: "Positions"
+  count: "Nombre"
+  margin: "Retrait aux bouts"
+  spacing: "Entraxe (0 : réparti)"
+  across: "En travers"
+  centred: "Centré"
+  from_side: "Au parement"
+  offset: "Distance parement"
+  housings: "Logements"
+  clearance: "Jeu"
+  play: "Jeu en largeur"
+
 # The box of « Tenon et mortaise » (docs/tools/tenon-mortise.md).
 tenon_box:
   remove: "Retirer"
@@ -1622,6 +1654,14 @@ status:
 # The tools: their name (option bar, menus), the status bar hints at each step, the
 # measurements box's label, their options and what they say when they refuse.
 tool:
+  loose:
+    name: "Faux tenons"
+    hint:
+      first: "Cliquer la pièce A"
+      second: "Cliquer la pièce B, qui touche la pièce A"
+    step:
+      first: "Choisir la première pièce"
+      second: "Choisir la seconde pièce"
   tenon:
     name: "Tenon et mortaise"
     hint:
@@ -2347,6 +2387,8 @@ operation:
   set_clearance: "Régler l'empreinte"
   tenon_mortise: "Tenon et mortaise"
   remove_tenon: "Retirer l'assemblage"
+  loose: "Faux tenons"
+  remove_loose: "Retirer les faux tenons"
   # Generators (decision 0078).
   slice: "Trancher"
   detach: "Détacher"
@@ -2442,6 +2484,9 @@ unit:
 # The names new components and body definitions get (then the user's to change): the code
 # numbers them, « Pièce#1 » (docs/model/data-model.md, docs/model/bodies.md#body-names).
 default_name:
+  dowel: "Tourillon"
+  domino: "Domino"
+  biscuit: "Lamelle"
   model: "$t(common.model)"
   module: "$t(common.module)"
   # Every part a drawing tool makes, whatever its shape.
@@ -2585,6 +2630,11 @@ error:
     tenon_haunch: "un renfort ne peut dépasser la longueur du tenon"
     tenon_sides: "le tenon parallèle demande des chants parallèles"
     tenon_nothing: "aucun assemblage à retirer ici"
+    loose_same_part: "il faut deux pièces"
+    loose_no_contact: "les deux pièces ne se touchent par aucune face"
+    loose_size: "une dimension est nulle, négative ou hors limites"
+    loose_room: "les éléments ne tiennent pas dans le contact des deux pièces"
+    loose_count: "le nombre d'éléments va de 1 à %{max}"
     # Generators (decision 0078).
     generated_body: "pièce produite : elle suit sa pièce source. Modifiez la pièce source, ou détachez la pièce"
     bad_generator: "générateur impossible : ses réglages ne vont pas, ou la pièce est déjà une source"

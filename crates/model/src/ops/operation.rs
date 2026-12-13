@@ -97,6 +97,11 @@ pub enum Operation {
     TenonMortise { target: crate::TenonTarget, spec: crate::TenonSpec },
     /// The joint at `target` taken away: its bodies, and the mortises linked to its tenons.
     RemoveTenon { target: crate::TenonTarget },
+    /// « Faux tenons »: dowels, dominos or biscuits where the parts `first` and `second` lead to
+    /// touch, their housings in both (docs/tools/loose-tenons.md); the joint there, made again.
+    Loose { first: Vec<Id>, second: Vec<Id>, spec: crate::LooseSpec },
+    /// The dowels, dominos or biscuits between these two, and their housings, taken away.
+    RemoveLoose { first: Vec<Id>, second: Vec<Id> },
     /// A generator made on each part a path leads to, of its kind, in that part's axes (« Trancher »,
     /// docs/model/generators.md): that occurrence ([`Scope::This`]) or every occurrence of the
     /// part ([`Scope::All`]) becomes a module of the parts it makes, or, one part made, the part
@@ -788,6 +793,8 @@ impl Operation {
             Operation::SetClearance { .. } => t!("operation.set_clearance"),
             Operation::TenonMortise { .. } => t!("operation.tenon_mortise"),
             Operation::RemoveTenon { .. } => t!("operation.remove_tenon"),
+            Operation::Loose { .. } => t!("operation.loose"),
+            Operation::RemoveLoose { .. } => t!("operation.remove_loose"),
             Operation::Generate { targets, .. } => match targets.first().map(|(_, k)| k) {
                 // One slab kept: a trim (docs/tools/trim.md).
                 Some(crate::GeneratorKind::Slice(s)) if !s.dropped.is_empty() => t!("operation.trim"),

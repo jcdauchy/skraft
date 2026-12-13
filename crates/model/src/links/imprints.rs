@@ -141,11 +141,12 @@ pub(crate) fn boxes_meet(a: &(DVec3, DVec3), b: &(DVec3, DVec3)) -> bool {
     (0..3).all(|k| a.0[k] < b.1[k] && a.1[k] > b.0[k])
 }
 
-/// Is `b` left out of what its part cuts in others: a linked machining, never part of what
-/// makes a tool.
+/// Is `b` left out of what its part cuts in others: a linked machining (never part of what
+/// makes a tool), or the housing of a loose tenon
+/// (docs/tools/loose-tenons.md).
 fn left_out(p: &Part, b: &Body) -> bool {
     let def = p.def_of(b);
-    def.source == BodySource::Linked
+    def.source == BodySource::Linked || def.loose.as_ref().is_some_and(|r| r.between.is_some())
 }
 
 /// What a part's tools are made of, to tell whether it changed: its bodies but those left out.
@@ -177,7 +178,7 @@ impl Document {
         out
     }
 
-    /// The solid of `part` without its linked bodies: what it cuts in others.
+    /// The solid of `part` without its linked bodies and housings: what it cuts in others.
     fn own_solid(&self, part: Id, cache: &mut BTreeMap<Id, Arc<Solid>>, solver: &mut dyn Solver) -> Result<Arc<Solid>> {
         if let Some(s) = cache.get(&part) {
             return Ok(s.clone());

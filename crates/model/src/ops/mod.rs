@@ -155,6 +155,7 @@ impl Document {
         doc.update_generators(self, &mut recorder)?;
         doc.update_imprints(self, &mut recorder)?;
         outcome.links = doc.follow_links(self, &mut recorder)?;
+        doc.follow_joints(self, &mut recorder)?;
         doc.drop_dead_links();
         doc.settle_link_names();
         if recorder.job.tasks.is_empty() {
@@ -177,6 +178,7 @@ impl Document {
         doc.update_generators(self, &mut replayer)?;
         doc.update_imprints(self, &mut replayer)?;
         outcome.links = doc.follow_links(self, &mut replayer)?;
+        doc.follow_joints(self, &mut replayer)?;
         doc.drop_dead_links();
         doc.settle_link_names();
         if replayer.outputs.next().is_some() {

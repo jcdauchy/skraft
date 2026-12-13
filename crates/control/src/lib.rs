@@ -198,6 +198,18 @@ pub fn methods() -> Vec<Method> {
             schema::<JointParams>,
         ),
         m(
+            "joint.loose",
+            "Dowels, dominos or biscuits between two parts that touch: each element placed (a bought part) with its housings in both, in one undo step; on a joint already there, changes it. `pending`: wait with app.wait {idle: true}.",
+            true,
+            schema::<LooseParams>,
+        ),
+        m(
+            "joint.loose_remove",
+            "Takes away the dowels, dominos or biscuits between two parts, with their housings.",
+            true,
+            schema::<LooseParams>,
+        ),
+        m(
             "model.document",
             "The document's recipe, as its file holds it (not saved); solids summed up unless `brep`.",
             true,
