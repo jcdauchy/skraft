@@ -1,6 +1,6 @@
 ---
 status: built
-code: [crates/tools/src/tools/paneling.rs, crates/kernel/src/paneling/mod.rs, crates/kernel/src/paneling/compute.rs, crates/kernel/src/paneling/engine.rs, crates/model/src/generators/, crates/model/src/ops/solver.rs]
+code: [crates/tools/src/tools/paneling.rs, crates/kernel/src/paneling/mod.rs, crates/kernel/src/paneling/compute.rs, crates/kernel/src/paneling/geom.rs, crates/kernel/src/paneling/engine.rs, crates/model/src/generators/, crates/model/src/ops/solver.rs]
 ---
 
 # Paneling
@@ -95,6 +95,14 @@ source's outline, a step on a ray at the end that overhangs. A neighbour met at 
 gives nothing: its side bounds the panel, the arc keeps the source's outline, carried on over
 that neighbour where the panel runs over it. Ellipses and splines keep their
 facets' chords. Panels found equal are equal along their arcs too.
+
+**In 2D, Clipper2**: the outlines are computed in each face's plane, in millimetres, with
+[`clipper2-rust`](https://crates.io/crates/clipper2-rust), Clipper2 ported to pure Rust
+(BSL-1.0), called as OCL's Clippy calls it (`paneling/geom.rs`, `clip`): booleans, a mitre
+offset (limit 100), no collinear points kept, on a grid of a nanometre. *Why*: it is the
+library OCL's paneling runs on, so the port could follow OCL's code step by step; pure Rust,
+it builds for the web as is. The faces a preview fills (an L is no fan) are triangulated
+apart, by `profile::triangle_indices`: `spade`, SolidCore's mesher's triangulator.
 
 Its **axes** are OCL's: blue on the face's outward normal, red along its longest outer edge; its
 thickness reads on blue in the parts list. **Its faces are named** by what they are — the face
