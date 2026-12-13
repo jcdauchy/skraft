@@ -3505,6 +3505,7 @@ dependencies = [
  "solidcore-record",
  "solidcore-step",
  "solidcore-tess",
+ "spade",
  "zip",
 ]
 

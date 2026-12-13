@@ -1199,22 +1199,58 @@ pub fn recognized(p: &[Corner]) -> Vec<Corner> {
 /// (docs/model/bodies.md#the-interface-of-bodies). None for a polygon that crosses itself or
 /// has no area.
 pub fn triangulate(points: &[DVec2]) -> Vec<[DVec2; 3]> {
-    if points.len() < 3 {
+    triangle_indices(points).into_iter().map(|t| t.map(|i| points[i])).collect()
+}
+
+/// [`triangulate`]'s triangles as indices into `points`, each counter-clockwise: a constrained
+/// Delaunay triangulation (`spade`, SolidCore's mesher's own), its triangles inside the outline
+/// kept. None for fewer than three points, a point not finite, two equal points (the outline
+/// touching itself) or sides that cross.
+pub fn triangle_indices(points: &[DVec2]) -> Vec<[usize; 3]> {
+    use spade::{ConstrainedDelaunayTriangulation, Point2, Triangulation};
+    let n = points.len();
+    if n < 3 || points.iter().any(|p| !p.is_finite()) {
         return Vec::new();
     }
-    let path: clipper2_rust::PathD = points.iter().map(|p| clipper2_rust::Point::new(p.x, p.y)).collect();
-    let mut solution = clipper2_rust::PathsD::new();
-    if clipper2_rust::triangulate_d(&vec![path], 6, &mut solution, false) != clipper2_rust::TriangulateResult::Success {
+    // A coordinate as tiny as 1e-47 (a point on an axis, computed) is refused by `spade`: rounded
+    // to 0, as SolidCore's mesher does.
+    let vertices: Vec<Point2<f64>> = points.iter().map(|p| spade::mitigate_underflow(Point2::new(p.x, p.y))).collect();
+    let sides: Vec<[usize; 2]> = (0..n).map(|i| [i, (i + 1) % n]).collect();
+    let mut crossed = false;
+    let Ok(cdt) = ConstrainedDelaunayTriangulation::<Point2<f64>>::try_bulk_load_cdt(vertices, sides, |_| crossed = true) else {
+        return Vec::new();
+    };
+    // A point dropped as another's double shifts the indices: the outline touches itself.
+    if crossed || cdt.num_vertices() != n || cdt.num_constraints() != n {
         return Vec::new();
     }
-    solution
-        .iter()
-        .filter(|t| t.len() == 3)
-        .map(|t| {
-            let [a, b, c] = [0, 1, 2].map(|k| DVec2::new(t[k].x, t[k].y));
-            if (b - a).perp_dot(c - a) < 0.0 { [a, c, b] } else { [a, b, c] }
-        })
-        .collect()
+    // Inside or out, by the sides crossed from the hull: a flood over the faces, each step
+    // across a side switching it.
+    let mut inside: Vec<Option<bool>> = vec![None; cdt.num_all_faces()];
+    let mut stack = Vec::new();
+    for edge in cdt.convex_hull() {
+        let face = edge.rev().face();
+        if let Some(face) = face.as_inner() {
+            let state = edge.is_constraint_edge();
+            if inside[face.fix().index()].is_none() {
+                inside[face.fix().index()] = Some(state);
+                stack.push(face.fix());
+            }
+        }
+    }
+    while let Some(fixed) = stack.pop() {
+        let face = cdt.face(fixed);
+        let state = inside[fixed.index()].unwrap_or(false);
+        for edge in face.adjacent_edges() {
+            if let Some(next) = edge.rev().face().as_inner()
+                && inside[next.fix().index()].is_none()
+            {
+                inside[next.fix().index()] = Some(state != edge.is_constraint_edge());
+                stack.push(next.fix());
+            }
+        }
+    }
+    cdt.inner_faces().filter(|f| inside[f.fix().index()] == Some(true)).map(|f| f.vertices().map(|v| v.fix().index())).collect()
 }
 
 #[cfg(test)]
@@ -1234,6 +1270,33 @@ mod tests {
         let back: Vec<DVec2> = l.iter().rev().copied().collect();
         assert!((area(&triangulate(&back)) - 175.0).abs() < 1e-6, "clockwise, its triangles turned");
         assert!(triangulate(&[v(0.0, 0.0), v(10.0, 0.0)]).is_empty());
+    }
+
+    /// A comb (many notches), points along a side (kept, as a facet split's), a sliver: filled
+    /// exactly; an outline that crosses or touches itself, or has no area: nothing.
+    #[test]
+    fn triangulate_fills_only_simple_outlines() {
+        let area = |ts: &[[DVec2; 3]]| ts.iter().map(|[a, b, c]| (*b - *a).perp_dot(*c - *a) / 2.0).sum::<f64>();
+        let mut comb = vec![v(0.0, 0.0), v(100.0, 0.0)];
+        for k in (0..10).rev() {
+            let x = 10.0 * k as f64;
+            comb.extend([v(x + 10.0, 50.0), v(x + 5.0, 50.0), v(x + 5.0, 10.0), v(x, 10.0)]);
+        }
+        let ts = triangulate(&comb);
+        assert!((area(&ts) - (100.0 * 10.0 + 10.0 * 5.0 * 40.0)).abs() < 1e-6, "{}", area(&ts));
+        assert!(ts.iter().all(|[a, b, c]| (*b - *a).perp_dot(*c - *a) > 0.0), "counter-clockwise");
+        let split = [v(0.0, 0.0), v(5.0, 0.0), v(10.0, 0.0), v(10.0, 10.0), v(10.0, 20.0), v(0.0, 20.0)];
+        assert!((area(&triangulate(&split)) - 200.0).abs() < 1e-9);
+        let sliver = [v(0.0, 0.0), v(1000.0, 0.0), v(1000.0, 1e-3)];
+        assert!((area(&triangulate(&sliver)) - 0.5).abs() < 1e-9);
+        let bow = [v(0.0, 0.0), v(10.0, 10.0), v(10.0, 0.0), v(0.0, 10.0)];
+        assert!(triangulate(&bow).is_empty(), "crossing");
+        let touching = [v(0.0, 0.0), v(10.0, 0.0), v(5.0, 5.0), v(10.0, 10.0), v(0.0, 10.0), v(5.0, 5.0)];
+        assert!(triangulate(&touching).is_empty(), "touching at a point");
+        assert!(triangulate(&[v(0.0, 0.0), v(5.0, 0.0), v(10.0, 0.0)]).is_empty(), "no area");
+        assert!(triangulate(&[v(0.0, 0.0), v(f64::NAN, 0.0), v(0.0, 1.0)]).is_empty());
+        let tiny = [v(0.0, 0.0), v(10.0, -8.758115402030107e-47), v(10.0, 10.0), v(0.0, 10.0)];
+        assert!((area(&triangulate(&tiny)) - 100.0).abs() < 1e-9, "a coordinate next to 0 (a panel's, met)");
     }
 
     fn poly(ps: &[(f64, f64)]) -> Vec<Corner> {

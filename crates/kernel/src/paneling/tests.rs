@@ -1319,3 +1319,57 @@ fn bench_generator_jobs() {
         eprintln!("slabs   board in {n:<17} {n:>3} slabs   {:>8.1} ms", ms(t));
     }
 }
+
+#[cfg(feature = "engine")]
+/// Every face of a faceted source (a pie, an L with a bowed and a hollow side) and of its panels
+/// is filled whole for its preview — one with a coordinate next to 0 (1e-47) was left empty.
+#[test]
+fn every_face_and_panel_preview_fills_whole() {
+    use crate::profile::Corner;
+    let c = |x: f64, y: f64, bulge: f64, id: u32| Corner { p: glam::DVec2::new(x, y), bulge, fillet: 0.0, id };
+    let (r, h) = (421.6, 617.7);
+    let drum = crate::Solid::new_prism(DVec3::ZERO, &[c(r, 0.0, 1.0, 1), c(-r, 0.0, 1.0, 2)], h).unwrap();
+    let corner = (60f64.to_radians().cos() * 800.0, 60f64.to_radians().sin() * 800.0);
+    let wedge =
+        crate::Solid::new_prism(DVec3::ZERO, &[c(0.0, 0.0, 0.0, 1), c(800.0, 0.0, 0.0, 2), c(corner.0, corner.1, 0.0, 3)], h).unwrap();
+    let pie = drum.boolean(&wedge, crate::BooleanOp::Intersection).unwrap();
+    let l = crate::Solid::new_prism(
+        DVec3::ZERO,
+        &[
+            c(0.0, 0.0, 0.3, 1),
+            c(600.0, 0.0, 0.0, 2),
+            c(600.0, 200.0, -0.4, 3),
+            c(300.0, 200.0, 0.0, 4),
+            c(300.0, 400.0, 0.0, 5),
+            c(0.0, 400.0, 0.0, 6),
+        ],
+        300.0,
+    )
+    .unwrap();
+    let check = |poly: &[DVec3], what: &str| {
+        let n = poly.len();
+        let mut nv = DVec3::ZERO;
+        for i in 0..n {
+            nv += poly[i].cross(poly[(i + 1) % n]);
+        }
+        let want = nv.length() / 2.0;
+        let got: f64 = super::triangles(poly).iter().map(|t| (t[1] - t[0]).cross(t[2] - t[0]).length() / 2.0).sum();
+        assert!((got - want).abs() <= 1e-6 * want.max(1.0), "{what}: {n} points, {got} vs {want}");
+    };
+    for (name, source) in [("pie", &pie), ("l", &l)] {
+        let (mesh, _) = source.panel_mesh().unwrap();
+        for (f, face) in mesh.faces.iter().enumerate() {
+            let poly: Vec<DVec3> = face.iter().map(|&i| mesh.points[i]).collect();
+            check(&poly, &format!("{name} face {f}"));
+        }
+        let planar: Vec<usize> = (0..mesh.faces.len()).filter(|&f| !mesh.is_facet(f)).collect();
+        for t in [18.0, -18.0] {
+            let p = Paneling { faces: planar.clone(), thickness: t, joint: Joint::Flat, joints: HashMap::new() };
+            for q in panels(&mesh, &p) {
+                for (poly, _) in &q.faces {
+                    check(poly, &format!("{name} panel {} {t}", q.face))
+                }
+            }
+        }
+    }
+}

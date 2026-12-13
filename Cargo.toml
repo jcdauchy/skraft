@@ -49,6 +49,9 @@ skpwright = "0.6.1"
 # 2D polygon booleans and offsets for « Panneauter »'s sections: Clipper2, ported to pure Rust
 # (BSL-1.0), the library OpenCutList's paneling runs on (docs/tools/paneling.md).
 clipper2-rust = "2.0.2"
+# Constrained Delaunay triangulation, SolidCore's mesher's own, out of its engine: a concave
+# outline filled for a preview on the interface's thread (crates/kernel/src/profile.rs).
+spade = { version = "2.15", default-features = false, features = ["std"] }
 glam = { version = "0.34", features = ["serde"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
