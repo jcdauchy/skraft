@@ -347,6 +347,7 @@ fn buttons(ui: &mut egui::Ui, g: &mut KitGallery) {
             let label = t!("gallery.sample.label");
             specimen(ui, 2, ".min_size(…)", |ui| TextButton::new(&label).min_size(egui::vec2(120.0, 0.0)).show(ui));
             specimen(ui, 2, ".size(…)", |ui| TextButton::new(t!("gallery.sample.long")).size(egui::vec2(120.0, 22.0)).show(ui));
+            specimen(ui, 1, ".small().plain()", |ui| TextButton::new(&label).small().plain().icon(icons::ADD).show(ui));
         });
     });
     entry(ui, "LabelButton", |ui| {

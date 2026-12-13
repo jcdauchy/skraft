@@ -294,6 +294,9 @@ In `apps/skraft/src/kit/widgets.rs`:
   height and side margins its own, the same in a card and in a modal box. Its label painted by
   the kit, 1 pt above egui's place (`TEXT_RISE`: egui's sets the letters low, under the
   button's middle and its icon's), in its state's ink (on a band, the band's buttons').
+  **`.plain()`**: no frame at rest, a veil when hovered or pressed (an `IconButton`'s
+  `Look::Plain` with its label), egui's hover stroke and expansion taken out so that nothing
+  moves: a group's action in a band that holds others (the parts list's « Calepinage… »).
 - **`bar_menu`**, a bar's menu button (the title bar's « Fichier », its remote control mark):
   frameless, lit while its menu is open (`menu_open`), its menu in the app's style.
 - **`pin_menu`**, the menus choosing what a bar shows (the ribbon's groups, the ▾ of the view

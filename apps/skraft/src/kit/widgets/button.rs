@@ -163,6 +163,7 @@ pub(crate) struct TextButton {
     enabled: bool,
     lit: bool,
     small: bool,
+    plain: bool,
     min_size: egui::Vec2,
     size: Option<egui::Vec2>,
 }
@@ -176,6 +177,7 @@ impl TextButton {
             enabled: true,
             lit: false,
             small: false,
+            plain: false,
             min_size: egui::Vec2::ZERO,
             size: None,
         }
@@ -209,6 +211,14 @@ impl TextButton {
     /// (a modal box's buttons are roomier).
     pub(crate) fn small(mut self) -> Self {
         self.small = true;
+        self
+    }
+
+    /// No frame at rest, a [`veil`] when hovered or pressed (an [`IconButton`]'s [`Look::Plain`]
+    /// with its label): a group's action in a band that holds others (the parts list's
+    /// « Calepinage »).
+    pub(crate) fn plain(mut self) -> Self {
+        self.plain = true;
         self
     }
 
@@ -256,7 +266,8 @@ impl TextButton {
             button = button
                 .right_text(egui::Image::new(crate::kit::icons::CHEVRON_DOWN).fit_to_exact_size(egui::Vec2::splat(icon_size)).tint(ink));
         }
-        button = button.selected(self.lit);
+        let (lit, plain) = (self.lit, self.plain);
+        button = if plain { unframed(button) } else { button.selected(lit) };
         let padding = ui.spacing().button_padding;
         let mut min_size = self.min_size;
         if self.small {
@@ -266,12 +277,13 @@ impl TextButton {
             ui.spacing_mut().button_padding.x = SMALL_PAD;
         }
         button = button.min_size(min_size);
-        let r = match self.size {
-            Some(size) => ui.add_enabled_ui(self.enabled, |ui| ui.add_sized(size, button.truncate())).inner,
+        let (icon, size, enabled) = (self.icon, self.size, self.enabled);
+        let add = move |ui: &mut egui::Ui| match size {
+            Some(size) => ui.add_enabled_ui(enabled, |ui| ui.add_sized(size, button.truncate())).inner,
             None => {
-                ui.add_enabled_ui(self.enabled, |ui| {
+                ui.add_enabled_ui(enabled, |ui| {
                     let shown = button.atom_ui(ui);
-                    if let (Some(icon), Some(rect)) = (self.icon, shown.rect(icon_id)) {
+                    if let (Some(icon), Some(rect)) = (icon, shown.rect(icon_id)) {
                         egui::Image::new(icon).tint(ink).paint_at(ui, rect);
                     }
                     if let (Some(galley), Some(rect)) = (galley, shown.rect(text_id)) {
@@ -284,6 +296,27 @@ impl TextButton {
                 })
                 .inner
             }
+        };
+        // Plain, egui's stroke and expansion on hover are taken out of its margins: it would
+        // move its icon and label (as the title bar's, `style::buttons_on_band`).
+        let r = if plain {
+            backed(
+                ui,
+                |_| lit,
+                |ui| {
+                    ui.scope(|ui| {
+                        let w = &mut ui.visuals_mut().widgets;
+                        for state in [&mut w.inactive, &mut w.hovered, &mut w.active, &mut w.open] {
+                            state.bg_stroke = egui::Stroke::NONE;
+                            state.expansion = 0.0;
+                        }
+                        add(ui)
+                    })
+                    .inner
+                },
+            )
+        } else {
+            add(ui)
         };
         ui.spacing_mut().button_padding = padding;
         r

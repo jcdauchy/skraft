@@ -508,14 +508,7 @@ impl PartsListState {
 /// per group, one narrower than its columns scrolled sideways on its own. With `sideways` (a
 /// phone's) or under a finger (docs/ui/touch.md#lists), the whole list as wide as its widest
 /// block, scrolled both ways.
-pub fn list(
-    ui: &mut egui::Ui,
-    editor: &Editor,
-    state: &mut PartsListState,
-    sideways: bool,
-    defaults: &skraft_model::cutting::CuttingSettings,
-    actions: &mut Vec<Action>,
-) {
+pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, sideways: bool, actions: &mut Vec<Action>) {
     let units = editor.document().settings().units.clone();
     let mut sort = state.sort;
     let mut hidden = std::mem::take(&mut state.hidden);
@@ -571,7 +564,7 @@ pub fn list(
                 ui,
                 Some(band(g.category)),
                 if dimmed { crate::kit::widgets::BlockLook::Dimmed } else { crate::kit::widgets::BlockLook::Plain },
-                |ui| block_title(ui, editor, g, k, &units, defaults, &mut hidden, &mut opened, &mut added),
+                |ui| block_title(ui, editor, g, k, &units, &mut hidden, &mut opened, &mut added),
                 |ui| {
                     let least = least(g);
                     if ui.available_width() < least {
@@ -1076,7 +1069,6 @@ fn block_title(
     g: &Group,
     k: usize,
     units: &Units,
-    defaults: &skraft_model::cutting::CuttingSettings,
     hidden: &mut FastSet<egui::Id>,
     opened: &mut Option<egui::Id>,
     actions: &mut Vec<Action>,
@@ -1116,15 +1108,15 @@ fn block_title(
             }
         }
     }
-    // A sheet's or a profile's group: its cutting diagram, at the title's right end, the icon of
-    // the type it is cut by.
+    // A sheet's or a profile's group: its cutting diagram, at the title's right end.
     if matches!(g.category, Category::Sheet | Category::Profile) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let mut button = crate::kit::widgets::TextButton::new(format!("{}…", t!("parts_list.diagram.open"))).small();
-            if let Some(icon) = super::diagram::problem_icon(editor.document(), g, defaults) {
-                button = button.icon(icon);
-            }
-            let r = button.show(ui).tip(t!("parts_list.diagram.open_tip"));
+            let r = crate::kit::widgets::TextButton::new(format!("{}…", t!("parts_list.diagram.open")))
+                .icon(crate::kit::icons::CUTTING_DIAGRAM)
+                .small()
+                .plain()
+                .show(ui)
+                .tip(t!("parts_list.diagram.open_tip"));
             crate::kit::handles::publish(|| format!("parts_list_diagram:{k}"), r.rect);
             if r.clicked() {
                 *opened = Some(group_key(g));
