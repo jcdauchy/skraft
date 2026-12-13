@@ -83,7 +83,7 @@ lengths' helpers written on it). A primitive may draw both its outline and its f
   units). No dashes are cut on the CPU.
 
 The tools' colours are in one place, `crates/tools/src/tools/mod.rs`: the inks (`INK`, `RED`,
-`GREEN`, `BLUE`, `MAGENTA`, `PICK`, which take the mode's), `WHITE`, `BLACK`, `GREY`; `axis_ink`
+`GREEN`, `BLUE`, `MAGENTA`, `PICK`, `SELECTION`, which take the mode's), `WHITE`, `BLACK`, `GREY`; `axis_ink`
 gives an axis' ink, `ink_along` that of the axis a direction runs along.
 
 ## Dimensions
@@ -138,10 +138,13 @@ the selection rectangle (`marquee`), « Capturer »'s frame (`capture_frame`, [C
 the square grip, the cross, the markers of the points inferred (`marker`), the grips the tools
 draw (`grip`, from `Drawer::grip`'s `PointShape`, a bar's direction brought onto the screen), a
 text turned about its corner (`turned_text`). A marker tells what a point is, a grip what a click
-takes and moves; a grip hovered or snapped grows, keeping its shape, and the diamond grips only an
+takes and moves; a grip hovered or snapped grows, keeping its shape, and is filled with its own
+colour, its ring's (the Stretch's, the Profile tool's and the Prism's); the diamond grips only an
 arc (the profile's), the filled diamond being the marker of a point on a face. A half moon,
 a round its lower half filled (`Half`), is a grip whose value is made other than recorded: a
-fillet made smaller than its radius; hovered, it keeps its white.
+fillet made smaller than its radius; hovered, it keeps its white, its halves told apart.
+*Why:* the Profile tool and the Prism filled a hovered grip with the pick orange, which the
+magenta of their rings stood too close to.
 
 *Why:* the two stages had their own copies, and their selection rectangles had drifted apart.
 
@@ -151,8 +154,11 @@ fillet made smaller than its radius; hovered, it keeps its white.
   `shapes.rs` (in the scene, `x_ray`, dashed anchored), their measures `Pen::dimension`. Sampled curves (circles, fillets, arcs, the
   turned mirror) go through `Drawer::curve`. « Dessiner dans »'s container: two boxes, dotted
   (OCL's stipple) and its corners, both `shell_on_top`, the renderer choosing the front edges.
-- **Profile**: the outline bold (closed), its cap and sides, the fillet stubs, its grips, its
-  length (`length_always` for the grip taken's), its dashed measures `Pen::dimension`.
+- **Profile**: the outline bold (closed) in the selection's blue (`SELECTION`), its cap and
+  sides, the fillet stubs, its grips, its length (`length_always` for the grip taken's), its
+  dashed measures `Pen::dimension`. *Why:* first in the pick orange, which the magenta of its
+  grips stood too close to; the blue is the one the view gives what is selected, and the one
+  the Prism draws an outline on the ground in.
 - **Tape measure**: in the world's axes, the curve referred to (bold magenta over the scene, an
   arc as a curve; an axis bold in the scene), the measure or offset `x_ray` (plain where seen,
   translucent long dashes where hidden), its heads over the scene (`arrow_heads`), its length, its mark; its

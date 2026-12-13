@@ -54,7 +54,8 @@ stay apart from it).
 
 What is drawn on the view takes the mode's **inks** (`Theme::inks`, `Inks::LIGHT` /
 `Inks::dark()`): the tools' preview lines, the axes' red, green and blue, a line along no axis,
-what a tool picked — deep in the light mode (the y axis's green and the picked orange deep ones:
+what a tool picked, the outline a tool edits (the selection's blue, `SELECTION`: the Profile
+tool's) — deep in the light mode (the y axis's green and the picked orange deep ones:
 a bright green or orange had a light view's luminance and faded into it), light in the dark
 mode. The tools name them by the light mode's constants (`GUIDE_INK`, `AXIS_X`…, the `tools`
 crate's `INK`, `RED`…); the app turns each into the mode's where it resolves a drawing's

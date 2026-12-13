@@ -54,7 +54,9 @@ use skraft_i18n::t;
 use skraft_model::kernel::profile::{self, Corner, Side};
 use skraft_model::{BodyProfile, EntityPath, Id, Operation};
 
-use super::{Bend, Command, Cx, INK, Key, MAGENTA, PICK, PointMarker, PointShape, Preview, Tool, ToolInput, ToolKind, WHITE, copy_key};
+use super::{
+    Bend, Command, Cx, INK, Key, MAGENTA, PointMarker, PointShape, Preview, SELECTION, Tool, ToolInput, ToolKind, WHITE, copy_key,
+};
 use crate::draw::{Drawer, Drawing, Pen};
 use crate::infer::Inference;
 use crate::vcb::{PointRef, Vcb, VcbKind, VcbValue};
@@ -816,12 +818,12 @@ impl ProfileTool {
         let outline = b.outline();
         let ring = |z: f64| profile::sample(&outline, STEP).into_iter().map(|p| p.extend(z)).collect::<Vec<_>>();
         let z = base_z(&b);
-        let pick = Pen::new(PICK).over();
-        d.pen(pick.bold()).curve(&ring(z), true);
+        let outline_pen = Pen::new(SELECTION).over();
+        d.pen(outline_pen.bold()).curve(&ring(z), true);
         // While moving, an extrusion's top cap and sides too.
         if let (Some(_), Some((z0, height))) = (grip, b.extrusion()) {
             let other = z0 + height;
-            d.pen(pick).curve(&ring(other), true);
+            d.pen(outline_pen).curve(&ring(other), true);
             d.segments(outline.iter().map(|c| (c.p.extend(z), c.p.extend(other))));
         }
         // While moving, where it was: the outline as it is, dashed.
@@ -856,8 +858,9 @@ impl ProfileTool {
                 Grip::Fillet(_) => (4.0, PointShape::Round, MAGENTA),
             };
             let radius = if hot { radius + 2.0 } else { radius };
-            // Hovered, filled with the pick colour; a half moon keeps its white.
-            let fill = if hot && shape != PointShape::Half { PICK } else { WHITE };
+            // Hovered, filled with its own colour, as the Stretch's (docs/render/drawer.md); a
+            // half moon keeps its white, its halves told apart.
+            let fill = if hot && shape != PointShape::Half { stroke } else { WHITE };
             d.grip(at, radius, Some(fill), Some(stroke), shape);
         }
         self.lengths(cx, d, &b, inset);

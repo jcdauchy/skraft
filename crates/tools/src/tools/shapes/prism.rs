@@ -1350,8 +1350,9 @@ impl Tool for PrismTool {
                         DrawGrip::Bend(_) => (5.0, PointShape::Diamond),
                     };
                     let radius = if hot { radius + 2.0 } else { radius };
-                    // Hovered, filled with the pick colour; a half moon keeps its white.
-                    let fill = if hot && shape != PointShape::Half { crate::tools::PICK } else { crate::tools::WHITE };
+                    // Hovered, filled with its own colour, as the Profile tool's; a half moon keeps
+                    // its white.
+                    let fill = if hot && shape != PointShape::Half { MAGENTA } else { crate::tools::WHITE };
                     d.grip(at, radius, Some(fill), Some(MAGENTA), shape);
                 }
                 if let Some(cur) = self.cursor.filter(|_| self.held.is_none()) {
