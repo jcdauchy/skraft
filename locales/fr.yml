@@ -1064,7 +1064,6 @@ parts_list:
     bought: "Articles achetés"
     off_thickness: "Épaisseur non standard"
     off_section: "Section non standard"
-    add: "Ajouter"
     add_thickness_tip: "Ajouter l'épaisseur %{dim} aux standards de « %{material} »"
     add_section_tip: "Ajouter la section %{dim} aux standards de « %{material} »"
 

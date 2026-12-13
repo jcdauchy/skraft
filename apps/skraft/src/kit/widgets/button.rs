@@ -163,6 +163,7 @@ pub(crate) struct TextButton {
     enabled: bool,
     lit: bool,
     small: bool,
+    plain: bool,
     min_size: egui::Vec2,
     size: Option<egui::Vec2>,
 }
@@ -176,6 +177,7 @@ impl TextButton {
             enabled: true,
             lit: false,
             small: false,
+            plain: false,
             min_size: egui::Vec2::ZERO,
             size: None,
         }
@@ -209,6 +211,14 @@ impl TextButton {
     /// (a modal box's buttons are roomier).
     pub(crate) fn small(mut self) -> Self {
         self.small = true;
+        self
+    }
+
+    /// No frame at rest, a [`veil`] when hovered or pressed (an [`IconButton`]'s [`Look::Plain`]
+    /// with its label): a group's action in a band that holds others (the parts list's
+    /// « Calepinage »).
+    pub(crate) fn plain(mut self) -> Self {
+        self.plain = true;
         self
     }
 
@@ -256,7 +266,8 @@ impl TextButton {
             button = button
                 .right_text(egui::Image::new(crate::kit::icons::CHEVRON_DOWN).fit_to_exact_size(egui::Vec2::splat(icon_size)).tint(ink));
         }
-        button = button.selected(self.lit);
+        let (lit, plain) = (self.lit, self.plain);
+        button = if plain { unframed(button) } else { button.selected(lit) };
         let padding = ui.spacing().button_padding;
         let mut min_size = self.min_size;
         if self.small {
@@ -266,12 +277,13 @@ impl TextButton {
             ui.spacing_mut().button_padding.x = SMALL_PAD;
         }
         button = button.min_size(min_size);
-        let r = match self.size {
-            Some(size) => ui.add_enabled_ui(self.enabled, |ui| ui.add_sized(size, button.truncate())).inner,
+        let (icon, size, enabled) = (self.icon, self.size, self.enabled);
+        let add = move |ui: &mut egui::Ui| match size {
+            Some(size) => ui.add_enabled_ui(enabled, |ui| ui.add_sized(size, button.truncate())).inner,
             None => {
-                ui.add_enabled_ui(self.enabled, |ui| {
+                ui.add_enabled_ui(enabled, |ui| {
                     let shown = button.atom_ui(ui);
-                    if let (Some(icon), Some(rect)) = (self.icon, shown.rect(icon_id)) {
+                    if let (Some(icon), Some(rect)) = (icon, shown.rect(icon_id)) {
                         egui::Image::new(icon).tint(ink).paint_at(ui, rect);
                     }
                     if let (Some(galley), Some(rect)) = (galley, shown.rect(text_id)) {
@@ -284,6 +296,27 @@ impl TextButton {
                 })
                 .inner
             }
+        };
+        // Plain, egui's stroke and expansion on hover are taken out of its margins: it would
+        // move its icon and label (as the title bar's, `style::buttons_on_band`).
+        let r = if plain {
+            backed(
+                ui,
+                |_| lit,
+                |ui| {
+                    ui.scope(|ui| {
+                        let w = &mut ui.visuals_mut().widgets;
+                        for state in [&mut w.inactive, &mut w.hovered, &mut w.active, &mut w.open] {
+                            state.bg_stroke = egui::Stroke::NONE;
+                            state.expansion = 0.0;
+                        }
+                        add(ui)
+                    })
+                    .inner
+                },
+            )
+        } else {
+            add(ui)
         };
         ui.spacing_mut().button_padding = padding;
         r
@@ -631,6 +664,48 @@ fn ink_on(fill: egui::Color32) -> egui::Color32 {
     let l = egui::Rgba::from(fill);
     let luminance = 0.2126 * l.r() + 0.7152 * l.g() + 0.0722 * l.b();
     if luminance > 0.18 { egui::Color32::BLACK } else { egui::Color32::WHITE }
+}
+
+/// How far apart a [`warning_flag`]'s icon and text are, and how wide its action's part is
+/// (points).
+const FLAG_GAP: f32 = 4.0;
+const FLAG_ACTION: f32 = 24.0;
+
+/// A warning and the action that clears it, one rounded zone (OpenCutList's « Épaisseur non
+/// standard | + »): the warning's icon and `text` in the warning's colour on a faint ground of
+/// it, a mini button high; then, after a thin line, `action`'s icon, a [`veil`] of that colour
+/// when hovered, its tip under the pointer. The action's response, when it has one.
+pub(crate) fn warning_flag(ui: &mut egui::Ui, text: &str, action: Option<(egui::ImageSource<'static>, String)>) -> Option<egui::Response> {
+    let warn = ui.visuals().warn_fg_color;
+    let galley = egui::WidgetText::from(egui::RichText::new(text).size(SMALL_TEXT).color(warn)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Extend),
+        f32::INFINITY,
+        egui::TextStyle::Button,
+    );
+    let warning = SMALL_PAD + SMALL_ICON + FLAG_GAP + galley.size().x + SMALL_PAD;
+    let width = warning + if action.is_some() { FLAG_ACTION } else { 0.0 };
+    let (rect, zone) = ui.allocate_exact_size(egui::vec2(width, SMALL_HEIGHT), egui::Sense::hover());
+    let radius = ui.visuals().widgets.inactive.corner_radius;
+    let painter = ui.painter().clone();
+    painter.rect_filled(rect, radius, warn.gamma_multiply(0.14));
+    let icon = egui::Rect::from_center_size(
+        egui::pos2(rect.left() + SMALL_PAD + SMALL_ICON / 2.0, rect.center().y),
+        egui::Vec2::splat(SMALL_ICON),
+    );
+    egui::Image::new(icons::WARNING).tint(warn).paint_at(ui, icon);
+    let at = egui::pos2(icon.right() + FLAG_GAP, rect.center().y - galley.size().y / 2.0 - TEXT_RISE);
+    painter.galley(at, galley, warn);
+    let (glyph, tip) = action?;
+    let part = egui::Rect::from_min_max(egui::pos2(rect.left() + warning, rect.top()), rect.max);
+    let r = ui.interact(part, zone.id.with("action"), egui::Sense::click());
+    if let Some(fill) = veil_of(warn, &r) {
+        let right = egui::CornerRadius { nw: 0, sw: 0, ..radius };
+        painter.rect_filled(part, right, fill);
+    }
+    painter.vline(part.left(), part.y_range().shrink(4.0), egui::Stroke::new(1.0, warn.gamma_multiply(0.5)));
+    egui::Image::new(glyph).tint(warn).paint_at(ui, egui::Rect::from_center_size(part.center(), egui::Vec2::splat(SMALL_ICON)));
+    Some(r.tip(tip))
 }
 
 #[cfg(test)]

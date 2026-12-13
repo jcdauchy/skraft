@@ -21,7 +21,7 @@ use crate::kit::widgets::{
     count_badge, cut_label, drop_up, form, form_columns, framed_field, info_mark, info_separator, key_toggle, keycaps, keypad,
     linked_badge, linked_mark, live_area, live_field, live_link, option_button, picture_badge, pin_list, pin_menu, rename_field, segmented,
     segmented_sized, size_input, size_list, start_rename, std_attributes, tick, tile_outline, tree_line, tree_row, unpin_menu, warning,
-    warning_box,
+    warning_box, warning_flag,
 };
 use crate::kit::{icons, overlay, search};
 
@@ -347,6 +347,16 @@ fn buttons(ui: &mut egui::Ui, g: &mut KitGallery) {
             let label = t!("gallery.sample.label");
             specimen(ui, 2, ".min_size(…)", |ui| TextButton::new(&label).min_size(egui::vec2(120.0, 0.0)).show(ui));
             specimen(ui, 2, ".size(…)", |ui| TextButton::new(t!("gallery.sample.long")).size(egui::vec2(120.0, 22.0)).show(ui));
+            specimen(ui, 1, ".small().plain()", |ui| TextButton::new(&label).small().plain().icon(icons::ADD).show(ui));
+        });
+    });
+    entry(ui, "warning_flag", |ui| {
+        row(ui, |ui| {
+            let label = t!("gallery.sample.label");
+            specimen(ui, 2, "warning_flag(text, None)", |ui| warning_flag(ui, &label, None));
+            specimen(ui, 2, "warning_flag(text, Some(action))", |ui| {
+                warning_flag(ui, &label, Some((icons::ADD, t!("gallery.sample.tip"))))
+            });
         });
     });
     entry(ui, "LabelButton", |ui| {

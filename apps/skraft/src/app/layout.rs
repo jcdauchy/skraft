@@ -130,7 +130,7 @@ impl SkraftApp {
                                 list.list_tools(ui, actions);
                             });
                             ui.add_space(2.0 * HEAD_PAD);
-                            crate::workspaces::parts::table::list(ui, &d.editor, list, sheet.is_some(), &cutting, actions);
+                            crate::workspaces::parts::table::list(ui, &d.editor, list, sheet.is_some(), actions);
                         }
                         Face::Over => {
                             let title = list.diagram_title(&d.editor);

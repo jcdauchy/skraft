@@ -117,6 +117,7 @@ icon!(MINUS, "minus");
 icon!(CUTTING_BARS, "cutting_bars");
 icon!(CUTTING_GUILLOTINE, "cutting_guillotine");
 icon!(CUTTING_RECTANGLE, "cutting_rectangle");
+icon!(CUTTING_DIAGRAM, "cutting_diagram");
 icon!(TEXTURE, "texture");
 icon!(IMAGE, "image");
 icon!(EXPORT, "export");

@@ -14,8 +14,8 @@ mod print;
 use egui::{Sense, vec2};
 use skraft_i18n::t;
 use skraft_model::cutlist::{Group, GroupKind, Row, RowKey};
-use skraft_model::cutting::{CuttingSettings, Instance, NoDiagram, Problem, instance};
-use skraft_model::{FastMap, Spec, Units};
+use skraft_model::cutting::{CuttingSettings, Instance, NoDiagram, instance};
+use skraft_model::{FastMap, Units};
 use skraft_packing::linear::{self, Linear};
 use skraft_packing::sheet::guillotine::{self, Guillotine, Offcut, SawCut};
 use skraft_packing::sheet::rectangle::Rectangle;
@@ -184,19 +184,6 @@ pub fn part_colors(ui: &egui::Ui, number: usize) -> (egui::Color32, egui::Color3
 /// theme's, or white outlined in the ink in black and white (docs/io/printing.md).
 pub fn paper_part_colors(number: usize, colours: bool) -> (egui::Color32, egui::Color32) {
     Look::paper(colours).part(number)
-}
-
-/// The icon of the problem type `group` is cut by (its settings', else the user's defaults,
-/// its material's when they ask one it cannot take): the cutting box's type bar's.
-pub fn problem_icon(doc: &skraft_model::Document, group: &Group, defaults: &CuttingSettings) -> Option<egui::ImageSource<'static>> {
-    let GroupKind::Material { material, dim, .. } = &group.kind else { return None };
-    let Spec::Material { kind, .. } = &doc.material(*material).ok()?.spec else { return None };
-    let asked = doc.cutting(*material, *dim).map_or(defaults.problem, |s| s.problem);
-    Some(match skraft_model::cutting::problem_of(kind, asked)? {
-        Problem::Bars => crate::kit::icons::CUTTING_BARS,
-        Problem::Guillotine => crate::kit::icons::CUTTING_GUILLOTINE,
-        Problem::Rectangle => crate::kit::icons::CUTTING_RECTANGLE,
-    })
 }
 
 /// The title of the diagram of `group`, in its face's title bar (« Calepinage · CP Bouleau / 18 »).

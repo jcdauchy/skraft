@@ -26,7 +26,7 @@ pub(crate) use attributes::{AttrEvent, AttrRow, AttrTexts, StdKey, std_attribute
 pub(crate) use block::{BlockLook, band_block};
 pub(crate) use button::{
     Confirm, IconButton, LabelButton, Look, MenuFace, OPTION_HEIGHT, TextButton, VEIL_RADIUS, bar_menu, confirm_buttons, menu_open,
-    option_button, veil,
+    option_button, veil, warning_flag,
 };
 pub(crate) use card::{Face, HEAD_PAD, card_slide, card_title};
 pub(crate) use choice::{ChoiceList, Choices, choice_field, choice_field_handled, choice_item};

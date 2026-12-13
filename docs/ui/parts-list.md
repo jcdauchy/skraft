@@ -58,12 +58,13 @@ placed, in which material, of which size, how many.
   (OpenCutList's: solid wood green, sheet amber, profile pink, bought dark grey, generic and none
   grey), square cornered. Its title, in the titles' bold: its eye first, the material's swatch,
   its name and dimension (« CP Bouleau / 18 »); its count and total are the summary's, not
-  repeated; « Calepinage… » at its right end for a sheet or a profile, with the icon of the
-  problem type the group is cut by (the box's type bar's). Its title row closed by a
+  repeated; « Calepinage… » at its right end for a sheet or a profile, frameless (a plain mini
+  button) after the cutting diagram's icon. Its title row closed by a
   line in the outline's colour (`band_block`).
-  **Off standard** (`Fit::Off`): the dimension in the warning's colour, « Épaisseur non
-  standard » / « Section non standard », « Ajouter », which adds the dimension to the material's
-  standards (`Operation::SetMaterialSpec`). A material declaring none (`Fit::Undeclared`) groups
+  **Off standard** (`Fit::Off`): the dimension in the warning's colour, then one zone
+  (`warning_flag`, OpenCutList's): « Épaisseur non standard » / « Section non standard » and,
+  after a thin line, its « + », which adds the dimension to the material's standards
+  (`Operation::SetMaterialSpec`; handle `parts_list_add:<k>`). A material declaring none (`Fit::Undeclared`) groups
   by the real dimension, unflagged.
 - **Its table ruled, not striped**: a line under each row but the last (the block's frame
   closes it) and between the columns, in the outlines' colour, numbers off the right border, the
@@ -133,9 +134,9 @@ without stock, or one whose sizes the kernel is still computing.
 ## A group's cutting diagram
 
 A sheet's or a profile's block has « Calepinage… » at its title's right end (handle
-`parts_list_diagram:<k>`), the icon of its problem type before the label (`diagram::problem_icon`:
-the group's settings', else the user's defaults', its material's first type when it cannot take
-that one, as the diagram's instance). It opens **the diagram's box** first (`parts/dialogs/cutting.rs`, an action
+`parts_list_diagram:<k>`), a plain mini button (`TextButton::plain`) after the cutting diagram's
+icon (`icons::CUTTING_DIAGRAM`: parts apart, the same whatever the problem type, the box's type
+bar showing that). It opens **the diagram's box** first (`parts/dialogs/cutting.rs`, an action
 box of [Presets and action boxes](presets.md), decision 0067), on the group's settings, else the
 user's defaults (the `cutting` presets' « Mes valeurs par défaut », else the app's: a 3.2 mm spacing
 and a 10 mm margin, ⅛″ and ½″ in inches):
