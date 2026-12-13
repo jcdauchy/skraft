@@ -33,7 +33,8 @@ pendant le tracé, de deux poignées qui apparaissent sur la partie déjà posé
 troisième point, quand le pointeur s'en approche :
 
 - **le rond**, à l'intérieur d'un coin, règle son congé : le tirer arrondit le coin, le ramener
-  sur le coin le rend vif ;
+  sur le coin le rend vif ; tiré vers un congé voisin, il s'accroche là où les deux se
+  rejoignent, un point vert à l'endroit où ils se touchent ;
 - **le losange**, au milieu d'un côté, règle son bombé : le tirer cintre le côté, le ramener
   sur le côté le redresse.
 

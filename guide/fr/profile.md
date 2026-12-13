@@ -44,6 +44,8 @@ Chaque poignée a un seul geste. Elle se prend d'un clic et se pose d'un autre, 
   appui bref, passe de l'une à l'autre. Un double-clic sur le losange reprend le dernier bombé
   donné, dans la mesure affichée (la flèche, ou le rayon) et du même côté.
 - **Le rond** à l'intérieur d'un coin règle son congé. Ramené sur le coin, il le rend vif.
+  Tiré vers un congé voisin, il s'accroche au rayon où les deux se rejoignent, tangents : un
+  point vert marque l'endroit où ils se touchent, et « Tangent au congé voisin » s'affiche.
 - **Un double-clic sur un côté droit** y ajoute un coin.
 - **Suppr** sur un coin le retire ; sur un rond, rend le coin vif ; sur un losange, redresse
   le côté.
@@ -89,7 +91,8 @@ Sur Mac, la touche de copie est Option ; ailleurs, Ctrl.
 - Un congé trop grand pour ses côtés est réduit, et son rond s'affiche alors dans une autre
   couleur ; le rayon demandé est gardé et revient quand on redonne de la place.
 - Deux congés qui se partagent un côté trop court sont réduits ensemble, jusqu'à se rejoindre
-  sans cassure.
+  sans cassure. Pour que l'un touche l'autre sans le réduire, tirer son rond jusqu'à ce qu'il
+  s'accroche.
 - Le profil d'une pièce tournée se modifie de la même façon. Un coin ou un côté s'arrête sur
   l'axe sans le traverser, et un coin posé sur l'axe glisse le long de lui.
 - L'épaisseur ne se règle pas ici : elle s'étire avec [Étirer](stretch.md).
