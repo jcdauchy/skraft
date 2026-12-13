@@ -3631,6 +3631,32 @@ fn stretch_tool_stretches_a_module() {
     assert_eq!(batch(&e, key).len(), 0);
 }
 
+#[test]
+fn stretch_tool_offers_the_scope_on_a_module_placed_twice() {
+    // A module of one board, seen from the top: placed once, no scope to choose; copied, both
+    // choices, counted.
+    let doc = Document::new();
+    let root = doc.root();
+    let board = Primitive::Box { origin: DVec3::ZERO, size: DVec3::new(200.0, 50.0, 18.0) };
+    let (d, out) = doc
+        .apply(&Operation::AddPrimitive { context: root, primitive: board, placement: glam::DAffine3::IDENTITY, material: None })
+        .unwrap();
+    let (d, out) = d.apply(&Operation::Group { context: root, entities: vec![out.created[0]], name: None }).unwrap();
+    let module = out.created[0];
+    let mut e = top_editor(d);
+    e.set_tool(ToolKind::Stretch);
+    let scope = |e: &Editor| e.tool_options().into_iter().find(|o| o.key == "scope");
+    click(&mut e, DVec3::new(100.0, 25.0, 18.0));
+    assert!(e.status().contains("Cliquer une poignée"), "{}", e.status());
+    assert!(scope(&e).is_none());
+
+    let t = glam::DAffine3::from_translation(DVec3::Y * 300.0);
+    e.apply(Operation::Duplicate { context: root, entities: vec![module], transform: t }).unwrap().unwrap();
+    e.set_tool(ToolKind::Stretch);
+    click(&mut e, DVec3::new(100.0, 25.0, 18.0));
+    assert_eq!(scope(&e).expect("the scope on a module copied").choices[0].label, "Tous les exemplaires ×2");
+}
+
 /// Three boards of one part at the root, 0–200 along X, 100 apart along Y (seen from the top).
 fn three_boards_editor() -> (Editor, [Id; 3]) {
     let mut e = top_editor(Document::new());
