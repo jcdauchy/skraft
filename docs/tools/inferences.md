@@ -253,7 +253,9 @@ gallery):
 
 A tool marks the points of its own with the same markers (`Drawer::marker`, a `PointMarker`):
 the Prism's corner it aligns on is ringed as a tracked point, with the dashed line to the
-cursor; « Tournage »'s axis origin is a point, a disc in the axis's colour. What a click takes and moves is a grip
+cursor; « Tournage »'s axis origin is a point, a disc in the axis's colour; where a fillet's
+round grip snaps to meet a neighbour's fillet, the point they touch at is an endpoint, a green
+disc ([Fillet grip](prism.md#fillet-grip)). What a click takes and moves is a grip
 instead ([Drawing helpers](../render/drawer.md#screen-overlays)).
 
 ## Lines seen through the model

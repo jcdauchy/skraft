@@ -1013,16 +1013,42 @@ pub fn fillet_bisector(p: &[Corner], i: usize) -> Option<DVec2> {
     (b.tangents().0 - a.tangents().1).try_normalize()
 }
 
-/// The largest fillet the corner `i` between two straight sides takes, its neighbours' fillets
-/// kept (what is left of each side once the fillet at its other end has taken its share).
-pub fn fillet_max(p: &[Corner], i: usize) -> Option<f64> {
+/// The radius at which the fillet of the corner `i` meets a neighbour's fillet, tangent to it,
+/// and the point where they touch,
+/// that neighbour made as it is without this one: the largest that fits in what the fillets at
+/// its sides' other ends leave of them, where the side it runs out of first ends in a fillet;
+/// none where it runs out of a side at a sharp corner first, or where the corner takes no
+/// larger fillet. Past it the two share the side, both made smaller
+/// (docs/decisions/0076-profiles-as-corners-with-radii.md): the grip snaps to it.
+pub fn fillet_meet(p: &[Corner], i: usize) -> Option<(f64, DVec2)> {
     let n = p.len();
-    let (_, _, tan_i) = fillet_frame(p, i)?;
-    let used = |k: usize| fillet_frame(p, k).map_or(0.0, |(_, _, t)| t * p[k].fillet);
+    let (a, b) = corner_sides(p, i)?;
     let (before, next) = ((i + n - 1) % n, (i + 1) % n);
-    let room_in = p[i].p.distance(p[before].p) - used(before);
-    let room_out = p[i].p.distance(p[next].p) - used(next);
-    Some((room_in.min(room_out) / tan_i).max(0.0))
+    let mut alone = p.to_vec();
+    alone[i].fillet = 0.0;
+    let cuts = fillet_cuts(&alone);
+    let (used_in, used_out) = (cuts[before].map(|c| c.1.take_out), cuts[next].map(|c| c.1.take_in));
+    if used_in.is_none() && used_out.is_none() {
+        return None;
+    }
+    let (room_in, room_out) = (1.0 - used_in.unwrap_or(0.0), 1.0 - used_out.unwrap_or(0.0));
+    let fits = |r: f64| fillet_cut(&a, &b, r).is_some_and(|c| c.take_in <= room_in && c.take_out <= room_out);
+    let mut hi = 1.0;
+    while fits(hi) && hi < 1e12 {
+        hi *= 2.0;
+    }
+    let r = largest(hi, fits)?;
+    // Stopped by the room on a side ending in a fillet, not by a sharp corner or the corner's
+    // own limit (inside an arc).
+    let cut = fillet_cut(&a, &b, r)?;
+    let at = |take: f64, room: f64| (take - room).abs() < 1e-6;
+    if used_in.is_some() && at(cut.take_in, room_in) {
+        Some((r, cut.from))
+    } else if used_out.is_some() && at(cut.take_out, room_out) {
+        Some((r, cut.to))
+    } else {
+        None
+    }
 }
 
 /// `p` with a fillet of radius `r` on every corner a fillet can round (0: none), the others
@@ -1596,6 +1622,46 @@ mod tests {
     }
 
     #[test]
+    fn a_fillet_meets_its_neighbours() {
+        let square = poly(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]);
+        // No fillet around: nothing to meet.
+        assert!(fillet_meet(&square, 2).is_none());
+        // R3 on the corner before: met at 7, the other side ending at a sharp corner further.
+        let mut p = square.clone();
+        p[1].fillet = 3.0;
+        assert!((fillet_meet(&p, 2).unwrap().0 - 7.0).abs() < 1e-9);
+        // Where they touch: the end of the R3 fillet, 3 up the side from (10, 0).
+        assert!(fillet_meet(&p, 2).unwrap().1.distance(v(10.0, 3.0)) < 1e-9);
+        // Its own radius does not count, nor whether it already pushes the neighbour.
+        p[2].fillet = 9.0;
+        assert!((fillet_meet(&p, 2).unwrap().0 - 7.0).abs() < 1e-9);
+        // Set there, neither is made smaller: the side used up, the two tangent.
+        p[2].fillet = 7.0;
+        assert!((fillet_effective(&p, 1).unwrap() - 3.0).abs() < 1e-9 && (fillet_effective(&p, 2).unwrap() - 7.0).abs() < 1e-9);
+        assert_eq!(rounded(&p).len(), 5);
+        // A side to a sharp corner runs out first: no meeting.
+        let mut thin = poly(&[(0.0, 0.0), (30.0, 0.0), (30.0, 4.0), (0.0, 4.0)]);
+        thin[0].fillet = 2.0;
+        assert!(fillet_meet(&thin, 1).is_none());
+        // The neighbour as it is made (25 asked, 20 made on its short side), not as asked.
+        let mut wide = poly(&[(0.0, 0.0), (30.0, 0.0), (30.0, 20.0), (0.0, 20.0)]);
+        wide[3].fillet = 25.0;
+        assert!((fillet_meet(&wide, 2).unwrap().0 - 10.0).abs() < 1e-9);
+        // Next to a bent side: met where the arc is used up, both made as asked.
+        let mut bent = square.clone();
+        bent[1].bulge = 0.2;
+        bent[1].fillet = 2.0;
+        let (m, touch) = fillet_meet(&bent, 2).unwrap();
+        bent[2].fillet = m;
+        assert!((fillet_effective(&bent, 1).unwrap() - 2.0).abs() < 1e-9);
+        let arcs: Vec<Side> = sides(&rounded(&bent)).into_iter().filter(|s| matches!(s, Side::Arc { .. })).collect();
+        assert!(arcs.iter().any(|s| s.a().distance(touch) < 1e-6 || s.b().distance(touch) < 1e-6), "{touch}");
+        assert!((fillet_effective(&bent, 2).unwrap() - m).abs() < 1e-6 * m, "{m}");
+        bent[2].fillet = m * 1.01;
+        assert!(fillet_effective(&bent, 1).unwrap() < 2.0 - 1e-6, "past it, the neighbour is pushed");
+    }
+
+    #[test]
     fn a_reduction_does_not_depend_on_where_the_outline_starts() {
         let mut p = poly(&[(0.0, 0.0), (30.0, 0.0), (30.0, 4.0), (0.0, 4.0)]);
         p[1].fillet = 5.0;
@@ -1880,12 +1946,6 @@ mod tests {
         one[2].fillet = 2.0;
         let arc = sides(&rounded(&one)).into_iter().find(|s| matches!(s, Side::Arc { .. })).unwrap();
         assert!(arc.at(0.5).distance(m) < 1e-9);
-        // The room: 10 alone, 5 with the neighbours at 5.
-        assert!((fillet_max(&square, 2).unwrap() - 10.0).abs() < 1e-12);
-        let mut all = square.clone();
-        all[1].fillet = 5.0;
-        all[3].fillet = 5.0;
-        assert!((fillet_max(&all, 2).unwrap() - 5.0).abs() < 1e-12);
         // Not a corner a fillet rounds: where an arc runs on tangent.
         let tomb = [Corner::new(v(0.0, 0.0)), Corner::new(v(10.0, 0.0)), Corner::arc(v(10.0, 10.0), 1.0), Corner::new(v(0.0, 10.0))];
         assert!(fillet_middle(&tomb, 2, 1.0).is_none() && fillet_middle(&tomb, 1, 1.0).is_some());

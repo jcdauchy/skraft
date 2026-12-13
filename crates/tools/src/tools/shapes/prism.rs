@@ -17,7 +17,7 @@
 //! - Sides: lines only, as OCL's (docs/decisions/0076-profiles-as-corners-with-radii.md): a
 //!   click places a corner, always. Once the plane is set, the part placed has the Profile
 //!   tool's grips: a round inside each corner between two placed sides (its fillet's radius,
-//!   [`DrawGrip::Round`]) and a diamond in each placed side's middle (its sagitta,
+//!   [`DrawGrip::Round`], snapping to where it meets a neighbour's fillet) and a diamond in each placed side's middle (its sagitta,
 //!   [`DrawGrip::Bend`]), shown when set or near the cursor; taken by a click (dropped by
 //!   another) or a drag, typed while held (a radius; a sagitta, or a radius with `r`), Esc
 //!   giving the gesture back. A diamond held draws its measure dashed (the chord and the
@@ -49,6 +49,7 @@
 //! reversed (no offset).
 
 use super::*;
+use crate::tools::profile::{endpoint_ink, fillet_met, fillet_snapped};
 use crate::tools::{Lock, PointMarker, PointShape};
 use crate::vcb::PointRef;
 use skraft_model::{GuideShape, Operation};
@@ -939,7 +940,13 @@ impl PrismTool {
             DrawGrip::Round(i) => {
                 let p = held.base.drawn(&f, cx.length(FILLET));
                 let bisector = profile::fillet_bisector(&p, i)?;
-                let r = if near(c.along[i]) { 0.0 } else { profile::fillet_through(&p, i, (local2(&f, q) - p[i].p).dot(bisector))? };
+                let r = if near(c.along[i]) {
+                    0.0
+                } else {
+                    let r = profile::fillet_through(&p, i, (local2(&f, q) - p[i].p).dot(bisector))?;
+                    let screen = |m: DVec2| cx.camera.project(cx.to_world(at3(&f, m)), cx.size);
+                    fillet_snapped(&p, i, r, |a, b| screen(a).zip(screen(b)).is_some_and(|(a, b)| a.distance(b) <= SNAP_PX))
+                };
                 c.fillets[i] = Some(if r < MIN { 0.0 } else { r });
             }
             DrawGrip::Bend(i) => {
@@ -1440,7 +1447,19 @@ impl Tool for PrismTool {
             }
             self.preview_axis(cx, d, &drawn);
         }
-        Preview { drawing, inference, body, ..Default::default() }
+        // A fillet held where it meets a neighbour's: the point they touch at marked, said.
+        let met = match (&self.state, self.held.as_ref().map(|h| h.grip)) {
+            (State::Corners(c), Some(DrawGrip::Round(i))) if c.plane_set() => {
+                let f = c.frame();
+                fillet_met(&c.drawn(&f, cx.length(FILLET)), i).map(|t| at3(&f, t))
+            }
+            _ => None,
+        };
+        if let Some(touch) = met {
+            cx.axes_drawer(&mut drawing).marker(touch, PointMarker::Point(endpoint_ink()));
+        }
+        let tip = met.map(|_| t!("tool.profile.met"));
+        Preview { drawing, inference, body, tip, ..Default::default() }
     }
 
     fn status(&self) -> String {

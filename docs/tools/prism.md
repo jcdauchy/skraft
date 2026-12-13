@@ -121,7 +121,9 @@ height.
   profile](#editing-the-profile), [A profile is drawn and edited as corners with
   radii](../decisions/0076-profiles-as-corners-with-radii.md)), live once the plane is set:
   - a **round** inside each corner between two placed sides sets its fillet's radius (the arc
-    through the cursor's point on the bisector; back within 10 px of the corner, sharp again);
+    through the cursor's point on the bisector; back within 10 px of the corner, sharp again;
+    snapping to where it meets a neighbour's fillet, as the Profile tool's, [Fillet
+    grip](#fillet-grip));
   - a **diamond** in each placed side's middle bends it (the arc through the cursor), snapping
     to the chord (straight again) and to the half circle within 10 px.
 
@@ -311,6 +313,14 @@ in it while taken, the measurements box showing the one asked (`profile::{fillet
 fillet_through, fillet_effective}`; next to a bent side the radius through the cursor is found
 by halving). The pieces of the sides it cuts off run on to the sharp corner, dashed
 (`profile::fillet_stubs`). Where no fillet can round the corner, it is refused, said.
+Dragged towards a neighbour's fillet, it snaps to the radius at which the two meet, tangent,
+its grip within 10 px of that one's (the grip's place, not the cursor's, which lies off it
+next to a bent side): the point they touch at is marked as an endpoint, a green disc, and
+said at the cursor (« Tangent au congé voisin »). That neighbour is taken as it is made
+without this fillet (`profile::fillet_meet`). Past it the two share the side and are both
+made smaller; where the fillet runs out of its other side at a sharp corner first, there is
+no meeting and no snap. *Why:* the room is shared, whatever the order the fillets were set
+in, so nothing else shows the radius where they would just touch (issue #45).
 Shift held takes the last radius set, a double-click on the grip sets it — the last of any
 profile of the document, kept for its session, so that a fillet goes from one part to another
 (`Command::RememberFillet`, as the box's last height).

@@ -1971,6 +1971,8 @@ tool:
     kept: "Côtés gardés"
     # A corner dropped on a neighbour merges into it (docs/tools/prism.md).
     merged: "Fusionner les coins"
+    # A fillet dragged to where it meets a neighbour's fillet, tangent (docs/tools/prism.md).
+    met: "Tangent au congé voisin"
   stretch:
     name: "Étirer"
     hint:

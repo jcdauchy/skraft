@@ -8,6 +8,8 @@
 - Amended 2026-12-08: a fillet next to a bent side is made (point 5); Shift, not the copy
   modifier, keeps a corner's sides, and the copy modifier tapped turns a diamond's measure
   (point 3)
+- Amended 2026-12-13: the round grip snaps to where its fillet meets a neighbour's (point 3,
+  issue #45)
 
 ## Context
 
@@ -71,7 +73,10 @@ edited.
      the centre), the copy modifier tapped turning it between the two (added 2026-12-08, the
      Prism's diamond alike);
    - the **round** grip of a corner sets its radius (unchanged), past the room left the radius
-     asked is kept and drawn reduced (in the « pick » colour, « R 33 · demandé 40 »);
+     asked is kept and drawn reduced (in the « pick » colour, « R 33 · demandé 40 »); dragged
+     towards a neighbour's fillet, it snaps to the radius at which the two meet, tangent, the
+     point they touch at marked (amended 2026-12-13: the room being shared, nothing showed
+     where they just touch);
    - a **double-click on a straight side** inserts a corner there;
    - typed on a round grip: `12` the radius, `3f` the sagitta (R = f / (1 − cos(φ/2)));
      on a diamond: `5` the sagitta, `40r` the radius (the shorter arc), `-5` bends the other
