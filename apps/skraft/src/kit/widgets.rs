@@ -29,7 +29,7 @@ pub(crate) use button::{
     option_button, veil, warning_flag,
 };
 pub(crate) use card::{Face, HEAD_PAD, card_slide, card_title};
-pub(crate) use choice::{ChoiceList, Choices, choice_field, choice_field_handled, choice_item};
+pub(crate) use choice::{ChoiceList, Choices, choice_field, choice_item};
 pub(crate) use field::{
     Field, FieldLook, cut_label, field_stroke, focus_ring, framed_field, live_area, live_field, live_link, rename_field,
 };

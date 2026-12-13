@@ -105,8 +105,6 @@ const NOT_IN_GALLERY: &[&str] = &[
     "band_color",
     "set_drag_ghost",
     "paint_drag_ghost",
-    // `choice_field` with a handle: the same widget.
-    "choice_field_handled",
 ];
 
 /// The names `kit/widgets.rs` gives: its re-exports and its own public items.

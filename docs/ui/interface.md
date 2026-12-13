@@ -386,8 +386,8 @@ option whose value the kernel refuses: a taper too steep, a round too large, why
   laid out in parts of their own weights and inks, a standard « **18 mm** | 2500 mm x 1250 mm »),
   added by `item`,
   `item_lead`, `item_marks` (an icon, its room kept when none, then a mark: a part's materials,
-  their types' icons and swatches), `value`, `option` (greyed or not, its label laid out or not; what it does in a note under the values, the value pointed at's, else the chosen one's, wrapped within the list's width as the ribbon's menus' note: no tip over the next values), `check` and `separator`; `handle`, the list published as a named handle, its values as `<handle>:<k>` in their order (checks and separators not counted); `choice_field`, a
-  `ChoiceList` among texts (`choice_field_handled`: with a handle). **`choice_item`**, a value's row, lit when chosen, in those lists
+  their types' icons and swatches), `value`, `option` (greyed or not, its label laid out or not; what it does in a note under the values, the value pointed at's, else the chosen one's, wrapped within the list's width as the ribbon's menus' note: no tip over the next values), `option_icon` (an `option` with an icon where the check boxes go: a material's types), `check` and `separator`; `handle`, the list published as a named handle, its values as `<handle>:<k>` in their order (checks and separators not counted); `choice_field`, a
+  `ChoiceList` among texts. **`choice_item`**, a value's row, lit when chosen, in those lists
   and in a menu (the tabs' ⋯).
   **Why:** in a card or a box a list is read as a value, like the fields beside it; egui's
   combo box drew a button, a second look for the same thing.
@@ -560,7 +560,7 @@ the caller adds none (`add_space`).
   their own labels.
 - **What depends on a value** (`under`) comes right under it, shown for that value only, its
   label faint.
-- **A choice among values** is a list (`list`, their help in its note). A check box goes in the
+- **A choice among values** is a list (`list`, their help in its note; `list_icons`, each value its icon, the chosen one's in the field: a material's types). A check box goes in the
   fields' column (`row`). A list's menu is as wide as its field, its frame included
   (`style::menu_under`).
 - **What the values make** (`note`): a small faint line in the fields' column.

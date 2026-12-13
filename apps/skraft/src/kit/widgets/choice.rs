@@ -168,6 +168,31 @@ impl Choices<'_> {
     /// one's else —, as the ribbon's menus have theirs: no tip over the next values. Clicked?
     pub(crate) fn option(&mut self, on: bool, enabled: bool, label: impl Into<egui::WidgetText>, help: &str) -> bool {
         let r = self.ui.add_enabled(enabled, egui::Button::selectable(on, label));
+        self.helped(r, on, help)
+    }
+
+    /// [`Self::option`] with `icon` before its label where the menus' check boxes go (a
+    /// material's type), tinted as the text; none, its room kept, the labels lined up.
+    pub(crate) fn option_icon(
+        &mut self,
+        on: bool,
+        enabled: bool,
+        icon: Option<egui::ImageSource<'_>>,
+        label: impl Into<String>,
+        help: &str,
+    ) -> bool {
+        let icon = crate::kit::style::menu_mark(move |ui, r, ink| {
+            if let Some(icon) = icon.clone() {
+                egui::Image::new(icon).tint(ink).paint_at(ui, r);
+            }
+        });
+        let r = self.ui.add_enabled(enabled, egui::Button::new((icon, label.into())).selected(on));
+        self.helped(r, on, help)
+    }
+
+    /// The value row `r` published, its `help` noted under the values while the pointer is on
+    /// it or while it is the one chosen (`on`): clicked?
+    fn helped(&mut self, r: egui::Response, on: bool, help: &str) -> bool {
         self.publish(&r);
         if !help.is_empty() {
             if r.contains_pointer() {
@@ -242,24 +267,8 @@ impl Choices<'_> {
 /// A [`ChoiceList`] among the texts `options` (none: « — »), `width` wide: the one picked, when
 /// it changed.
 pub(crate) fn choice_field(ui: &mut egui::Ui, id: egui::Id, current: Option<&str>, options: &[String], width: f32) -> Option<String> {
-    choice_field_handled(ui, id, current, options, width, None)
-}
-
-/// [`choice_field`], published as the handle `handle` when given, its values as `handle:<k>`.
-pub(crate) fn choice_field_handled(
-    ui: &mut egui::Ui,
-    id: egui::Id,
-    current: Option<&str>,
-    options: &[String],
-    width: f32,
-    handle: Option<&str>,
-) -> Option<String> {
     let mut picked = None;
-    let mut list = ChoiceList::new(id, current.unwrap_or_default()).width(width);
-    if let Some(h) = handle {
-        list = list.handle(h);
-    }
-    list.show(ui, |list| {
+    ChoiceList::new(id, current.unwrap_or_default()).width(width).show(ui, |list| {
         for o in options {
             if list.item(current == Some(o.as_str()), o) && current != Some(o.as_str()) {
                 picked = Some(o.clone());

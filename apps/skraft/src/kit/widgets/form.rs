@@ -176,12 +176,34 @@ impl Form<'_> {
     /// index of one picked other than the chosen one. Published as `handle`, its values as
     /// `<handle>:<k>`.
     pub(crate) fn list(&mut self, label: &str, values: &[FormValue], chosen: usize, handle: &str) -> Option<usize> {
+        self.list_icons(label, values, &[], chosen, handle)
+    }
+
+    /// [`Self::list`], each value `icons`' icon before its label (a material's type), the value
+    /// chosen's before it in the field; none given, none shown.
+    pub(crate) fn list_icons(
+        &mut self,
+        label: &str,
+        values: &[FormValue],
+        icons: &[egui::ImageSource<'static>],
+        chosen: usize,
+        handle: &str,
+    ) -> Option<usize> {
         let pick = |ui: &mut egui::Ui| {
             let mut picked = None;
             let shown = values.get(chosen).map(|v| v.label.clone()).unwrap_or_default();
-            ChoiceList::new(handle, shown).handle(handle).width(ui.available_width()).show(ui, |list| {
+            let mut field = ChoiceList::new(handle, shown).handle(handle).width(ui.available_width());
+            if let Some(icon) = icons.get(chosen) {
+                field = field.icon(icon.clone());
+            }
+            field.show(ui, |list| {
                 for (i, v) in values.iter().enumerate() {
-                    if list.option(i == chosen, v.enabled, &v.label, &v.help) && i != chosen {
+                    let clicked = if icons.is_empty() {
+                        list.option(i == chosen, v.enabled, &v.label, &v.help)
+                    } else {
+                        list.option_icon(i == chosen, v.enabled, icons.get(i).cloned(), &v.label, &v.help)
+                    };
+                    if clicked && i != chosen {
                         picked = Some(i);
                     }
                 }
