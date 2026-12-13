@@ -1384,15 +1384,18 @@ fn block_table(
                                     actions.push(Action::EditComponent(r.component));
                                 }
                                 // What it is, at the right end before the actions, a small
-                                // separator between (OpenCutList's).
-                                if r.mirrored {
+                                // separator between (OpenCutList's): mirrored, and a warning
+                                // in its colour (its axes to check).
+                                if r.mirrored || r.suspect {
                                     crate::kit::widgets::info_separator(ui);
+                                }
+                                if r.mirrored {
                                     mirrored(ui);
                                 }
+                                if r.suspect {
+                                    warning(ui, t!("parts_list.suspect_tip"));
+                                }
                                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                                    if r.suspect {
-                                        warning(ui, t!("parts_list.suspect_tip"));
-                                    }
                                     ui.add(egui::Label::new(&r.name).selectable(false).truncate());
                                 });
                             });

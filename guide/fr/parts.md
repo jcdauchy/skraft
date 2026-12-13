@@ -77,8 +77,8 @@ de cette alerte ajoute la dimension aux standards de la matière.
 
 ![Le dessus, de 25, hors standard : le « + » l'ajoute aux épaisseurs du panneau](../images/fr/parts-05-groups.png)
 
-Un triangle devant le nom d'une pièce signale une épaisseur plus grande que sa largeur : ses axes
-sont sans doute à reprendre avec [Réorienter](reorient.md).
+Un triangle orange au bout du nom d'une pièce signale une épaisseur plus grande que sa largeur :
+ses axes sont sans doute à reprendre avec [Réorienter](reorient.md).
 
 ## Le calepinage
 

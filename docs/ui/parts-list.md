@@ -77,9 +77,10 @@ placed, in which material, of which size, how many.
   then a sheet's length and width (its thickness in the title), solid wood's length, width and
   thickness, a profile's length (its section in the title), a generic material's or none's three,
   a bought item none. When the material has allowances, the cutting dimensions (« Long.
-  débit », « Larg. débit »: the part's plus its allowances, in bold) come before the part's. A
-  row whose thickness is larger than its width has a warning mark: its axes to check
-  (« Réorienter »). At the name's right end, a pencil (`parts_list_row_edit:<component>`) opens
+  débit », « Larg. débit »: the part's plus its allowances, in bold) come before the part's. At
+  the name's right end, what the row is — mirrored (the info mark), its thickness larger than
+  its width (a warning mark in the warning's colour: its axes to check, « Réorienter ») —, a
+  short line, then a pencil (`parts_list_row_edit:<component>`) opens
   [the part's box](#a-parts-box), as a click on the row does. No material column: the block says it. A block narrower than its columns
   scrolls sideways on its own; on a phone or under a finger the whole list does, as wide as its
   widest block, the summary included ([Touch screens](touch.md#lists)).
