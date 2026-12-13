@@ -69,7 +69,8 @@ placed, in which material, of which size, how many.
   by the real dimension, unflagged.
 - **Its table ruled, not striped**: a line under each row but the last (the block's frame
   closes it) and between the columns, in the outlines' colour, numbers off the right border, the
-  letters of « N° » centred (`grid`); right under its title, no margin above nor below; its header row a little taller
+  letters of « N° » centred, in the text's ink — on their colours in a cutting diagram's list
+  only, where the colours are the diagram's (`grid`); right under its title, no margin above nor below; its header row a little taller
   than its rows, its titles centred but the name's. **Why:** rows of alternate grounds
   broke the reading (asked on 2026-12-01); OpenCutList's tables are ruled.
 - **Its columns, its category's** (`Group::columns`, OpenCutList's per type): name, quantity,

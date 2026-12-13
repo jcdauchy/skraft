@@ -1348,8 +1348,14 @@ fn block_table(
                     let c = *c;
                     row.col(|ui| {
                         grid(ui, clip, i == last, bottom);
+                        // In the list, its letter alone; on a diagram's list, on its colour there,
+                        // as a chip: the colours are the diagram's.
+                        if c == Column::Number && block.is_some() {
+                            let text = c.cell(r, g.cut, units);
+                            ui.centered_and_justified(|ui| ui.add(egui::Label::new(text).selectable(false)));
+                            return;
+                        }
                         if c == Column::Number {
-                            // Its letter on its colour on the diagrams, as a chip.
                             let (fill, outline) = super::diagram::part_colors(ui, r.number);
                             let text = c.cell(r, g.cut, units);
                             let galley = ui.painter().layout_no_wrap(
