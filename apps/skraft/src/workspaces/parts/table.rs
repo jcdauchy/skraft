@@ -13,7 +13,7 @@ use std::cmp::Ordering;
 use egui::{Align, Layout, Sense, vec2};
 use egui_extras::{Column as TableColumn, TableBuilder};
 use skraft_i18n::t;
-use skraft_model::{EntityPath, FastSet, Fit, Operation, Spec, StdDim, TypeSpec, Units};
+use skraft_model::{EntityPath, FastMap, FastSet, Fit, Operation, Spec, StdDim, TypeSpec, Units};
 use skraft_tools::Editor;
 
 use crate::commands::Action;
@@ -242,12 +242,36 @@ impl Column {
     }
 }
 
-/// A document's groups as built: at a revision, a strategy and a selection ([`selection_key`]).
+/// A document's groups as built: at a revision, a strategy, a selection ([`selection_key`]) and
+/// a filter.
 struct Built {
     revision: u64,
     strategy: PartsSort,
     selected: u64,
+    filter: Filter,
     groups: Vec<Group>,
+}
+
+/// What the list keeps of the model's parts, beside the selection
+/// (docs/decisions/0082-parts-list-filter.md): for the session, never in the file. The text
+/// typed now; edges, badges and attributes join it with their features.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Filter {
+    /// The words a part's name or its material's must each hold (case and accents ignored).
+    pub text: String,
+}
+
+impl Filter {
+    /// Does it leave anything out?
+    pub fn is_active(&self) -> bool {
+        !self.text.trim().is_empty()
+    }
+
+    /// Does it keep `row`?
+    fn keeps(&self, row: &Row) -> bool {
+        let names = std::iter::once(row.name.as_str()).chain(row.material_name.as_deref());
+        skraft_tools::search::Matcher::new(&self.text).words(names)
+    }
 }
 
 /// A document's parts list as shown: its sort strategy, its groups hidden,
@@ -268,6 +292,8 @@ pub struct PartsListState {
     /// The groups built, and whether they are the selection's only.
     groups: Option<Built>,
     filtered: bool,
+    /// The search over the list, for the session (decision 0082).
+    pub filter: Filter,
     /// The group whose cutting diagram slides over the list, and the solutions computed
     /// (docs/decisions/0066-cutting-plans-in-the-parts-list.md).
     slide: Option<egui::Id>,
@@ -305,15 +331,20 @@ impl PartsListState {
             b.revision == revision
                 && b.strategy == strategy
                 && b.selected == selected
+                && b.filter == self.filter
                 && b.groups.iter().flat_map(|g| &g.rows).all(|r| r.dims.is_some())
         });
         if !fresh {
             let scene = editor.scene();
             let doc = editor.document();
-            let mut rows = rows(doc, |shape| scene.bounds_of(shape).or_else(|| shape.vertex_bounds()));
+            let tolerance = tolerance(&doc.settings().units);
+            let all = rows(doc, |shape| scene.bounds_of(shape).or_else(|| shape.vertex_bounds()));
+            // The whole model's groups, in the strategy's order, lettered (decision 0081).
+            let mut whole = groups(doc, all.clone(), tolerance);
+            arrange(&mut whole, &strategy, 2.0 * tolerance);
             // The selection's parts only, as OpenCutList's list of a selection: each row its
             // occurrences selected; a selection holding none, the whole model.
-            let chosen: Vec<Row> = rows
+            let chosen: Vec<Row> = all
                 .iter()
                 .filter_map(|r| {
                     let paths: Vec<EntityPath> = r.paths.iter().filter(|p| selected_path(editor, p)).cloned().collect();
@@ -321,13 +352,19 @@ impl PartsListState {
                 })
                 .collect();
             self.filtered = !chosen.is_empty();
-            if self.filtered {
-                rows = chosen;
-            }
-            let mut groups = groups(doc, rows, tolerance(&doc.settings().units));
-            // The strategy's order, and its letters (decision 0081).
-            arrange(&mut groups, &strategy, 2.0 * tolerance(&doc.settings().units));
-            self.groups = Some(Built { revision, strategy, selected, groups });
+            let groups = if self.filtered || self.filter.is_active() {
+                // What the selection and the search leave, each part its whole model's letter
+                // (decision 0082).
+                let kept = if self.filtered { chosen } else { all };
+                let kept: Vec<Row> = kept.into_iter().filter(|r| self.filter.keeps(r)).collect();
+                let mut groups = groups(doc, kept, tolerance);
+                arrange(&mut groups, &strategy, 2.0 * tolerance);
+                keep_letters(&mut groups, &whole);
+                groups
+            } else {
+                whole
+            };
+            self.groups = Some(Built { revision, strategy, selected, filter: self.filter.clone(), groups });
         }
         self.groups.as_ref().map_or(&[], |b| &b.groups)
     }
@@ -567,13 +604,17 @@ pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, side
     let mut hidden = std::mem::take(&mut state.hidden);
     let mut scroll_to = state.scroll_to.take();
     let mut flash = state.flash.take();
+    // The search over the list, above it, not scrolled (decision 0082).
+    crate::kit::search::field(ui, egui::Id::unique("parts_list_search"), "parts_list", &mut state.filter.text, |_, _| {});
+    ui.add_space(GAP / 2.0);
     let groups = state.groups(editor).to_vec();
-    let filtered = state.filtered;
+    let (filtered, searched) = (state.filtered, state.filter.is_active());
     let mut opened = None;
     let mut hovered: Option<Vec<EntityPath>> = None;
     let groups = groups.as_slice();
     if groups.is_empty() {
-        ui.centered_and_justified(|ui| ui.weak(t!("parts_list.empty")));
+        let empty = if searched { t!("parts_list.search_empty") } else { t!("parts_list.empty") };
+        ui.centered_and_justified(|ui| ui.weak(empty));
         state.hidden = hidden;
         return;
     }
@@ -601,9 +642,15 @@ pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, side
         if sideways {
             ui.set_width(widest.max(ui.available_width()));
         }
-        // The selection's parts only: said first, as OpenCutList's list of a selection.
+        // The selection's parts only, the search's: said first, as OpenCutList's list of a
+        // selection.
         if filtered {
             ui.label(crate::kit::style::caption(t!("parts_list.selection_only")));
+        }
+        if searched {
+            ui.label(crate::kit::style::caption(t!("parts_list.search_only")));
+        }
+        if filtered || searched {
             ui.add_space(GAP / 2.0);
         }
         summary(ui, editor, groups, &units, &dim_width_of, &mut hidden, &mut scroll_to, actions);
@@ -742,6 +789,15 @@ fn least_width(spacing: f32, g: &Group, dim_width: &dyn Fn(Column) -> f32) -> f3
     let columns = columns(g);
     let dims: f32 = columns.iter().filter(|c| c.dim().is_some()).map(|c| dim_width(*c)).sum();
     NUMBER_WIDTH + NAME_WIDTH + QUANTITY_WIDTH + dims + (columns.len() as f32 + 1.0) * spacing + 16.0
+}
+
+/// Gives the rows of `groups` (what a selection or a search leaves) their letters in `whole`
+/// (the whole model's groups): a part keeps its letter whatever is left (decision 0082).
+fn keep_letters(groups: &mut [Group], whole: &[Group]) {
+    let letters: FastMap<RowKey, usize> = whole.iter().flat_map(|g| &g.rows).map(|r| (r.key(), r.number)).collect();
+    for r in groups.iter_mut().flat_map(|g| &mut g.rows) {
+        r.number = letters.get(&r.key()).copied().unwrap_or(r.number);
+    }
 }
 
 /// How long a block scrolled to stays lit, then fades out (seconds).
@@ -1514,5 +1570,42 @@ mod tests {
         assert_eq!(groups.iter().map(title).collect::<Vec<_>>(), ["CP 18", "CP 22", "Pin 27", "bought"]);
         assert_eq!(groups[0].rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["a", "b", "c"]);
         assert_eq!(groups[0].rows[0].letter(), "A");
+    }
+
+    #[test]
+    fn a_part_keeps_its_whole_model_letter_when_filtered() {
+        let row = |c: u64, name: &str, length: f64| Row {
+            component: Id(c),
+            material: None,
+            name: name.into(),
+            material_name: Some("Chêne".into()),
+            article: false,
+            dims: Some([length, 50.0, 18.0]),
+            paths: vec![EntityPath::new(Vec::new(), Id(1))],
+            suspect: false,
+            mirrored: false,
+            number: 0,
+        };
+        let group = |rows: Vec<Row>| Group {
+            kind: GroupKind::Material { material: Id(1), name: "Chêne".into(), dim: StdDim::Thickness(18.0), fit: Fit::Standard },
+            category: Category::Solid,
+            cut: None,
+            rows,
+            total: None,
+            mass: None,
+            cost: None,
+        };
+        let s = PartsSort::default();
+        let mut whole = vec![group(vec![row(1, "Montant", 800.0), row(2, "Tablette", 600.0), row(3, "Pied", 400.0)])];
+        arrange(&mut whole, &s, 0.1);
+        // « Tablette » alone: still B, not A.
+        let filter = Filter { text: "TABLE".into() };
+        let kept: Vec<Row> = whole[0].rows.iter().filter(|r| filter.keeps(r)).cloned().collect();
+        let mut left = vec![group(kept)];
+        arrange(&mut left, &s, 0.1);
+        keep_letters(&mut left, &whole);
+        assert_eq!(left[0].rows.iter().map(|r| (r.name.as_str(), r.letter())).collect::<Vec<_>>(), [("Tablette", "B".to_owned())]);
+        // The material's name is searched too.
+        assert!(Filter { text: "chene mont".into() }.keeps(&whole[0].rows[0]));
     }
 }

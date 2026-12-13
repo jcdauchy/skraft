@@ -221,6 +221,19 @@ rappelle en tête de liste. Rien de sélectionné, la liste compte tout le modè
 Dans l'autre sens, passer le pointeur sur une ligne marque dans la vue tous les exemplaires de
 cette pièce.
 
+## Chercher une pièce
+
+Le champ de recherche, en haut de la liste, ne garde que les pièces dont le nom ou la matière
+contient chaque mot tapé, sans tenir compte des majuscules ni des accents : « chene mont » garde
+les montants en chêne. Comme une sélection, la recherche vaut pour toute la liste : le
+« Récapitulatif », les totaux, l'impression et les calepinages ne comptent que ces pièces. Une
+ligne le rappelle en tête de liste. Échap ou la croix au bout du champ l'effacent.
+
+Avec une sélection ou une recherche, chaque pièce garde sa lettre, celle qu'elle a dans la liste
+de tout le modèle : ses calepinages portent les mêmes lettres que la liste complète.
+
+![« Pièce#2 » cherchée : la liste ne garde qu'elle, avec sa lettre B](../images/fr/parts-11-search.png)
+
 ## Imprimer la liste
 
 Dans la barre de titre « Liste des pièces », l'icône d'imprimante (« Imprimer la liste des
