@@ -56,7 +56,8 @@ placed, in which material, of which size, how many.
 - **A block per group**, as OpenCutList's cut list (one table per group, not one table of
   foldable rows): the kit's `band_block`, its left band the group's category's colour
   (OpenCutList's: solid wood green, sheet amber, profile pink, bought dark grey, generic and none
-  grey), square cornered. Its title, in the titles' bold: its eye first, the material's swatch,
+  grey), square cornered. Its title, in the titles' bold: its eye first, its type's icon (as its summary row's,
+  `kind_of`), the material's swatch (none for the bought items: their type's icon says them),
   its name and dimension (« CP Bouleau / 18 »); its count and total are the summary's, not
   repeated; « Calepinage… » at its right end for a sheet or a profile, frameless (a plain mini
   button) after the cutting diagram's icon. Its title row closed by a
@@ -84,9 +85,11 @@ placed, in which material, of which size, how many.
 - **The summary first** (« Récapitulatif »), ruled as the blocks, without a band, its title row dark
   (`BlockLook::Strong`: the theme's dark, the title bar's, as OpenCutList's dark summary), its eye
   before its title (`parts_list_summary_hide`): hidden, its title alone (`BlockLook::StrongDimmed`),
-  and left out of the printed list. A row per group (« Matériau / Dimensions »), its marks — its material's type's icon
-  (`cards::kind_icon`, OpenCutList's), then the material's swatch, the « Aucune » swatch without
-  material, the bought mark for the bought items: the titles lined up —, its
+  and left out of the printed list. A row per group: its type in an untitled column of its own,
+  as wide as its icon (`kind_of`: its material's type's icon, the basket for the bought items, none
+  without material; OpenCutList's « Type »), then « Matériau / Dimensions »: the material's
+  swatch, the « Aucune » swatch without material, none for the bought items, the titles lined
+  up, its
   title (a warning mark off standard) and at the cell's right end its mini-tools, OpenCutList's —
   an arrow to its block (« Aller au groupe »), a pencil opening its material's box
   (`parts_list_edit:<k>`, « Modifier la matière « … » », none for the bought items nor « Aucune »),

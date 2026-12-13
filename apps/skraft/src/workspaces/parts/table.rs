@@ -337,6 +337,12 @@ const GAP: f32 = 10.0;
 const QUANTITY_WIDTH: f32 = 56.0;
 /// The « N° » column: a letter or two.
 const NUMBER_WIDTH: f32 = 40.0;
+/// The side of a summary row's type mark, its icon's square (points).
+const KIND_SIDE: f32 = 20.0;
+/// A group's type's icon's side (points), in the summary and in its block's title.
+const KIND_ICON: f32 = 16.0;
+/// The summary's type column's width (points): its mark's, no header text widening it.
+const TYPE_WIDTH: f32 = KIND_SIDE + 4.0;
 const NAME_WIDTH: f32 = 120.0;
 /// The room of a summary row's mini-tools: to its block, its material's box, its eye.
 const MINI_TOOLS: f32 = 3.0 * MINI_SIDE + 2.0 * MINI_GAP + 8.0;
@@ -675,11 +681,12 @@ fn summary_columns(editor: &Editor, groups: &[Group], units: &Units) -> (Vec<(us
 
 /// The summary's least width: its columns', the margins.
 fn summary_least(spacing: f32, kinds: &[(usize, String)], extra: &[String], width_of: &dyn Fn(String) -> f32) -> f32 {
-    NAME_WIDTH
+    TYPE_WIDTH
+        + NAME_WIDTH
         + MINI_TOOLS
         + QUANTITY_WIDTH
         + kinds.iter().map(|(_, h)| h).chain(extra).map(|h| width_of(h.clone())).sum::<f32>()
-        + (kinds.len() + extra.len() + 2) as f32 * spacing
+        + (kinds.len() + extra.len() + 3) as f32 * spacing
         + 16.0
 }
 
@@ -836,7 +843,7 @@ fn summary(
     let totals_row = has_mass || has_cost;
     let rows = groups.len() + usize::from(totals_row);
     let money = |x: f64| skraft_i18n::number(&format!("{x:.2}"));
-    let last_col = kinds.len() + extra.len() + 1;
+    let last_col = kinds.len() + extra.len() + 2;
     // Its least width: its columns'; narrower, it scrolls sideways on its own, as a block.
     let least = summary_least(ui.spacing().item_spacing.x, &kinds, &extra, width_of);
     let mut table =
@@ -850,6 +857,7 @@ fn summary(
                 .resizable(false)
                 .sense(Sense::click())
                 .cell_layout(Layout::left_to_right(Align::Center))
+                .column(TableColumn::exact(TYPE_WIDTH))
                 .column(TableColumn::remainder().at_least(NAME_WIDTH + MINI_TOOLS).clip(true))
                 .column(TableColumn::exact(QUANTITY_WIDTH));
             for header in kinds.iter().map(|(_, h)| h).chain(&extra) {
@@ -857,7 +865,8 @@ fn summary(
             }
             table
                 .header(HEADER_HEIGHT, |mut header| {
-                    let mut titles = vec![t!("parts_list.summary_column.group"), t!("parts_list.column.quantity")];
+                    // The type's column untitled: its marks say it.
+                    let mut titles = vec![String::new(), t!("parts_list.summary_column.group"), t!("parts_list.column.quantity")];
                     titles.extend(kinds.iter().map(|(_, h)| h.clone()));
                     titles.extend(extra.iter().cloned());
                     for (i, text) in titles.into_iter().enumerate() {
@@ -865,7 +874,7 @@ fn summary(
                             grid(ui, clip, i == last_col, false);
                             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                                 // Centred but the groups' column, as the blocks' headers.
-                                if i > 0 {
+                                if i != 1 {
                                     centre(ui, &text, 0.0);
                                 }
                                 ui.add(egui::Label::new(egui::RichText::new(text).strong()).selectable(false));
@@ -880,7 +889,7 @@ fn summary(
                         // The totals' row: the mass and the cost summed, in bold.
                         if k == groups.len() {
                             let total = |f: fn(&Group) -> Option<f64>| groups.iter().filter_map(f).sum::<f64>();
-                            let mut cells = vec![(t!("parts_list.summary_total"), false), (String::new(), true)];
+                            let mut cells = vec![(String::new(), false), (t!("parts_list.summary_total"), false), (String::new(), true)];
                             cells.extend(kinds.iter().map(|_| (String::new(), true)));
                             if has_mass {
                                 cells.push((money(total(|g| g.mass)), true));
@@ -906,6 +915,14 @@ fn summary(
                         let key = group_key(g);
                         let shown = !hidden.contains(&key);
                         let ink = |text: String| if shown { egui::RichText::new(text) } else { egui::RichText::new(text).weak() };
+                        // Its type's icon in a column of its own (OpenCutList's).
+                        row.col(|ui| {
+                            grid(ui, clip, false, bottom);
+                            ui.with_layout(Layout::top_down(Align::Center), |ui| {
+                                ui.add_space(((ui.available_height() - KIND_SIDE) / 2.0).max(0.0));
+                                kind_mark(ui, editor, g, shown);
+                            });
+                        });
                         row.col(|ui| {
                             grid(ui, clip, false, bottom);
                             // Its mini-tools at the cell's right end: to its block — lit
@@ -928,7 +945,7 @@ fn summary(
                                 ui.add_space(spacing - MINI_GAP);
                                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                                     ui.spacing_mut().item_spacing.x = spacing;
-                                    kind_mark(ui, editor, g);
+                                    // The bought items' swatch is empty, their titles lined up.
                                     swatch(ui, editor, g);
                                     // Before the title, which may be cut: never over the tools.
                                     if matches!(g.kind, GroupKind::Material { fit: Fit::Off, .. }) {
@@ -1024,16 +1041,15 @@ fn bold(ui: &egui::Ui, text: &str) -> egui::RichText {
 }
 
 /// A group's mark before its title, its texts lined up: its material's swatch; the « Aucune »
-/// swatch without material, the bought mark for the bought items.
+/// swatch without material, its room empty for the bought items (their type's mark says them).
 fn swatch(ui: &mut egui::Ui, editor: &Editor, g: &Group) {
     let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
     let materials = crate::workspaces::common::cards::materials::paint_material;
     match &g.kind {
         GroupKind::Material { material, .. } => materials(ui, editor.document(), rect, *material, 2.0),
         GroupKind::None => crate::workspaces::common::cards::materials::paint_none(ui, rect, ui.visuals().weak_text_color(), 2.0),
-        GroupKind::Bought => {
-            egui::Image::new(crate::kit::icons::BOUGHT).tint(ui.visuals().text_color()).paint_at(ui, rect.expand(1.0));
-        }
+        // No material: its type's mark says it ([`kind_of`]).
+        GroupKind::Bought => {}
     }
 }
 
@@ -1044,14 +1060,26 @@ fn row_hovered(ui: &egui::Ui, clip: egui::Rect) -> bool {
     ui.ctx().pointer_hover_pos().is_some_and(|p| row.contains(p) && ui.ctx().layer_id_at(p) == Some(ui.layer_id()))
 }
 
-/// A summary row's mark before its swatch: its material's type's icon (OpenCutList's); its room
-/// kept for the others, the titles lined up.
-fn kind_mark(ui: &mut egui::Ui, editor: &Editor, g: &Group) {
-    let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-    let GroupKind::Material { material, .. } = &g.kind else { return };
-    let Ok(m) = editor.document().material(*material) else { return };
-    if let Some(icon) = crate::workspaces::common::cards::kind_icon(m.kind()) {
-        egui::Image::new(icon).tint(ui.visuals().text_color()).paint_at(ui, rect);
+/// A summary row's type, in its column (OpenCutList's): its material's type's icon, the bought
+/// mark for the bought items, none without material; in the text's ink, faint while the group
+/// is hidden.
+fn kind_mark(ui: &mut egui::Ui, editor: &Editor, g: &Group, shown: bool) {
+    let (rect, _) = ui.allocate_exact_size(vec2(KIND_SIDE, KIND_SIDE), Sense::hover());
+    let Some(icon) = kind_of(editor, g) else { return };
+    let ink = if shown { ui.visuals().text_color() } else { ui.visuals().weak_text_color() };
+    let glyph = egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(KIND_ICON));
+    egui::Image::new(icon).tint(ink).paint_at(ui, glyph);
+}
+
+/// A group's type's icon: its material's type's, the bought mark for the bought items, none
+/// without material.
+fn kind_of(editor: &Editor, g: &Group) -> Option<egui::ImageSource<'static>> {
+    match &g.kind {
+        GroupKind::Material { material, .. } => {
+            editor.document().material(*material).ok().and_then(|m| crate::workspaces::common::cards::kind_icon(m.kind()))
+        }
+        GroupKind::Bought => Some(crate::kit::icons::BOUGHT),
+        GroupKind::None => None,
     }
 }
 
@@ -1090,7 +1118,14 @@ fn block_title(
     actions: &mut Vec<Action>,
 ) {
     eye(ui, group_key(g), hidden, format!("parts_list_hide:{k}"), None);
-    swatch(ui, editor, g);
+    // Its type's icon between its eye and its swatch, as its summary row's.
+    if let Some(icon) = kind_of(editor, g) {
+        let (rect, _) = ui.allocate_exact_size(vec2(KIND_ICON, KIND_ICON), Sense::hover());
+        egui::Image::new(icon).tint(ui.visuals().text_color()).paint_at(ui, rect);
+    }
+    if g.kind != GroupKind::Bought {
+        swatch(ui, editor, g);
+    }
     let (name, dim) = title(g, units);
     let r = ui.add(egui::Label::new(bold(ui, &name)).selectable(false));
     crate::kit::handles::publish(|| format!("parts_list_group:{k}"), r.rect);
