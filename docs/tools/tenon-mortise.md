@@ -30,6 +30,9 @@ The option bar's « Faire » chooses what is made; the selection is ignored.
   wood. Its button reads « Assembler », or « Modifier » on a joint there, which « Retirer »
   takes away. « Direction » is offered on an end cut aslant only.
 
+Parts that do not touch are refused, with how far apart they are
+([loose tenons](loose-tenons.md#parts-that-do-not-touch)).
+
 ## The end
 
 No face is picked for both: the end is found from the two parts' records, no kernel

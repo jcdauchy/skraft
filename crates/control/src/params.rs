@@ -536,6 +536,50 @@ pub enum LooseKindName {
     Biscuit,
 }
 
+/// `joint.groove`, `joint.groove_remove`: a tongue and its groove between two parts that
+/// touch. Lengths in mm. What is not given keeps the value of the joint there, else the default.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GrooveParams {
+    /// The part grooved: `model.geometry`'s path, occurrences then entity.
+    pub groove: Vec<u64>,
+    /// The part with the tongue, which the first touches.
+    pub tongue: Vec<u64>,
+    /// `tongue` (default), `spline` (both grooved, a loose spline), `dovetail` or `teeth`.
+    pub kind: Option<GrooveKindName>,
+    /// A third of the thickness for the tongue (default true).
+    pub third: Option<bool>,
+    /// The tongue's thickness; a dovetail's widest.
+    pub thickness: Option<f64>,
+    /// From the reference face to the tongue; not given: centred.
+    pub offset: Option<f64>,
+    /// How far the tongue goes into the grooved part (default 8).
+    pub depth: Option<f64>,
+    /// Wood kept at the start of a stopped groove (default 0).
+    pub shoulder1: Option<f64>,
+    /// At its end.
+    pub shoulder2: Option<f64>,
+    /// A dovetail's flank, degrees (default 10).
+    pub angle: Option<f64>,
+    /// Teeth: from one to the next (default 6).
+    pub pitch: Option<f64>,
+    /// Teeth: the flat at the tip (default 0, sharp).
+    pub tip: Option<f64>,
+    /// The groove's clearance on each cheek (default 0).
+    pub clearance: Option<f64>,
+    /// How much deeper than the tongue the groove goes (default 1).
+    pub gap: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum GrooveKindName {
+    Tongue,
+    Spline,
+    Dovetail,
+    Teeth,
+}
+
 /// `context.open`.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

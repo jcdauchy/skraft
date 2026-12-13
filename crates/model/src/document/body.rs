@@ -76,6 +76,9 @@ pub struct BodyDef {
     /// (docs/tools/loose-tenons.md#following).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub follow: Option<crate::Follow>,
+    /// A tongue, or a spline's groove (docs/tools/tongue-groove.md).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub groove: Option<crate::GrooveRecipe>,
     /// Its typed properties (docs/model/properties.md).
     #[serde(default, skip_serializing_if = "Props::is_empty")]
     pub props: Props,
@@ -99,6 +102,7 @@ impl BodyDef {
             peg: None,
             loose: None,
             follow: None,
+            groove: None,
             props: Props::default(),
         }
     }

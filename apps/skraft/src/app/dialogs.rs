@@ -538,6 +538,61 @@ impl SkraftApp {
         }
     }
 
+    /// « Rainure et languette »: the box for the two parts its tool picked, on the joint there
+    /// or on the last settings (docs/tools/tongue-groove.md).
+    pub(super) fn groove_dialog(&mut self, ctx: &egui::Context) {
+        use crate::presets::Handled;
+        use crate::workspaces::modelling::dialogs::groove::{Answer, Dialog};
+        for d in self.docs.iter_mut() {
+            let Some((groove, tongue)) = d.editor.take_groove_request() else { continue };
+            let units = d.editor.document().settings().units.clone();
+            match d.editor.document().groove_joint(&groove, &tongue) {
+                Ok(joint) if self.groove.is_none() => {
+                    let last = self.prefs.presets.last::<skraft_model::GrooveSpec>(&units);
+                    self.groove = Some(Dialog::new(d.id, d.editor.document(), joint, last));
+                }
+                Ok(_) => d.editor.end_tenon(),
+                Err(e) => {
+                    d.editor.end_tenon();
+                    self.toasts.push(Note::info(e.to_string()));
+                }
+            }
+        }
+        let Some(dialog) = &mut self.groove else { return };
+        let Some(d) = self.docs.by_id_mut(dialog.doc) else {
+            self.groove = None;
+            return;
+        };
+        let units = d.editor.document().settings().units.clone();
+        let names = self.prefs.presets.names::<skraft_model::GrooveSpec>();
+        let (groove, tongue) = (dialog.groove.clone(), dialog.tongue.clone());
+        let op = match dialog.show(ctx, &units, &names) {
+            Answer::Open => return,
+            Answer::Cancel => None,
+            Answer::Join(spec) => {
+                self.prefs.presets.set_last(&spec);
+                Some(skraft_model::Operation::Groove { groove, tongue, spec })
+            }
+            Answer::Remove => Some(skraft_model::Operation::RemoveGroove { groove, tongue }),
+            Answer::Preset(event, spec) => {
+                match self.prefs.presets.handle(event, &spec, &units) {
+                    Handled::Fill(spec) => dialog.fill(spec, &units),
+                    Handled::Changed(said) => self.toasts.push(Note::success(said)),
+                    Handled::Refused(why) => self.toasts.push(Note::info(why)),
+                }
+                return;
+            }
+        };
+        d.editor.end_tenon();
+        self.groove = None;
+        if let Some(op) = op {
+            let label = op.label();
+            if let Err(e) = d.editor.apply(op) {
+                self.toasts.push(Note::error(t!("notice.op_failed", op = label), e));
+            }
+        }
+    }
+
     /// Deleting a coat that sequences lay: it leaves them, once confirmed (decision 0057).
     pub(super) fn delete_coat_prompt(&mut self, ctx: &egui::Context) {
         let Some((doc, coat, count)) = self.deleting_coat else { return };

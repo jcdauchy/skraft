@@ -107,6 +107,11 @@ pub enum Operation {
     Loose { first: Vec<Id>, second: Vec<Id>, spec: crate::LooseSpec },
     /// The dowels, dominos or biscuits between these two, and their housings, taken away.
     RemoveLoose { first: Vec<Id>, second: Vec<Id> },
+    /// « Rainure et languette »: the parts `groove` and `tongue` lead to joined where they
+    /// touch (docs/tools/tongue-groove.md); the joint there, made again.
+    Groove { groove: Vec<Id>, tongue: Vec<Id>, spec: crate::GrooveSpec },
+    /// The joint between these two taken away.
+    RemoveGroove { groove: Vec<Id>, tongue: Vec<Id> },
     /// A generator made on each part a path leads to, of its kind, in that part's axes (« Trancher »,
     /// docs/model/generators.md): that occurrence ([`Scope::This`]) or every occurrence of the
     /// part ([`Scope::All`]) becomes a module of the parts it makes, or, one part made, the part
@@ -802,6 +807,8 @@ impl Operation {
             Operation::RemovePeg { .. } => t!("operation.remove_peg"),
             Operation::Loose { .. } => t!("operation.loose"),
             Operation::RemoveLoose { .. } => t!("operation.remove_loose"),
+            Operation::Groove { .. } => t!("operation.groove"),
+            Operation::RemoveGroove { .. } => t!("operation.remove_groove"),
             Operation::Generate { targets, .. } => match targets.first().map(|(_, k)| k) {
                 // One slab kept: a trim (docs/tools/trim.md).
                 Some(crate::GeneratorKind::Slice(s)) if !s.dropped.is_empty() => t!("operation.trim"),

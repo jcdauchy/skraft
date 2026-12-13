@@ -9,6 +9,7 @@ mod compositions;
 mod drawing;
 mod file;
 mod generators;
+mod groove;
 mod guides;
 mod history;
 mod library;

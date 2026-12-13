@@ -71,6 +71,7 @@ fn source(cursor: Cursor) -> (Drawing, &'static str, [u32; 2]) {
         Cursor::Tenon => badge!("tenon", "tenon"),
         Cursor::Peg => badge!("peg", "peg"),
         Cursor::Loose => badge!("loose", "loose"),
+        Cursor::Groove => badge!("groove", "groove"),
         Cursor::Slice => badge!("slice", "slice"),
         Cursor::Trim => badge!("trim", "trim"),
         Cursor::Paneling => badge!("paneling", "paneling"),

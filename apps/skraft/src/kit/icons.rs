@@ -54,6 +54,7 @@ icon!(SLICE, "slice");
 icon!(TENON, "tenon");
 icon!(PEG, "peg");
 icon!(LOOSE, "loose");
+icon!(GROOVE, "groove");
 icon!(TRIM, "trim");
 icon!(PANELING, "paneling");
 icon!(ROUND, "round");
@@ -169,6 +170,7 @@ pub fn command(id: &str) -> Option<ImageSource<'static>> {
         "tool.tenon_mortise" => TENON,
         "tool.peg" => PEG,
         "tool.loose_tenons" => LOOSE,
+        "tool.tongue_groove" => GROOVE,
         "tool.round" => ROUND,
         "tool.chamfer" => CHAMFER,
         "tool.taper" => TAPER,

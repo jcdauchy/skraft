@@ -702,6 +702,8 @@ impl Document {
             Operation::RemovePeg { peg } => self.remove_peg(peg, solver),
             Operation::Loose { first, second, spec } => self.loose(first, second, spec, solver),
             Operation::RemoveLoose { first, second } => self.remove_loose(first, second, solver),
+            Operation::Groove { groove, tongue, spec } => self.groove(groove, tongue, spec, solver),
+            Operation::RemoveGroove { groove, tongue } => self.remove_groove(groove, tongue, solver),
             Operation::ReseatSources { sources } => self.reseat_sources(sources),
             Operation::SeparateReceivers { sources } => self.separate_receivers(sources, solver),
             Operation::BringLinkedBody { source } => self.bring_linked_body(*source, solver),

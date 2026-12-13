@@ -217,6 +217,13 @@ pub fn methods() -> Vec<Method> {
             schema::<LooseParams>,
         ),
         m(
+            "joint.groove",
+            "A tongue and groove between two parts that touch (edge to edge, or an end on a face): the tongue added to `tongue`, its linked groove cut in `groove`; or a loose spline, a sliding dovetail, teeth. On a joint there, changes it. `pending`: wait with app.wait {idle: true}.",
+            true,
+            schema::<GrooveParams>,
+        ),
+        m("joint.groove_remove", "Takes away the tongue and groove between two parts.", true, schema::<GrooveParams>),
+        m(
             "model.document",
             "The document's recipe, as its file holds it (not saved); solids summed up unless `brep`.",
             true,

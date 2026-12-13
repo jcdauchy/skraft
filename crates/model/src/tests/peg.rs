@@ -144,3 +144,22 @@ fn a_peg_follows_the_part_it_goes_into() {
     close(volume(&h, rail), rail_volume);
     close(volume(&h, leg), leg_volume);
 }
+
+#[test]
+fn a_peg_goes_into_a_face_behind_a_relief() {
+    let mut h = History::default();
+    let (at, into) = pegged(&mut h);
+    let parts = occurrences(&h);
+    let (rail, leg) = (parts[0], parts[1]);
+    // Past the leg's top, the face pegged, and past the rail's end.
+    super::tenon::add(&mut h, leg, DVec3::new(0.0, -10.0, 690.0), DVec3::new(10.0, 10.0, 20.0));
+    super::tenon::add(&mut h, rail, DVec3::new(290.0, -10.0, 0.0), DVec3::new(20.0, 10.0, 20.0));
+    let (rail_volume, leg_volume) = (volume(&h, rail), volume(&h, leg));
+    let spec = PegSpec { diameter: 6.0, shape: PegShape::Round, taper: 1.0, ..PegSpec::default() };
+    let peg = h.apply(Operation::Peg { at, into, spec }).unwrap().created[0];
+    close(rail_volume - volume(&h, rail), PI * 9.0 * 8.0);
+    assert!(leg_volume - volume(&h, leg) > PI * 9.0 * 100.0);
+    h.apply(Operation::RemovePeg { peg: vec![peg] }).unwrap();
+    close(volume(&h, rail), rail_volume);
+    close(volume(&h, leg), leg_volume);
+}

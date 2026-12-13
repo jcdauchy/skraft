@@ -210,6 +210,8 @@ pub const COMMANDS: &[Command] = &[
     c("tool.tenon_mortise", || t!("tool.tenon.name"), M::Solids, None),
     // Dowels, dominos or biscuits between two parts (docs/tools/loose-tenons.md).
     c("tool.loose_tenons", || t!("tool.loose.name"), M::Solids, None),
+    // A tongue and its groove between two parts (docs/tools/tongue-groove.md).
+    c("tool.tongue_groove", || t!("tool.groove.name"), M::Solids, None),
     // A peg through an assembly (docs/tools/peg.md).
     c("tool.peg", || t!("tool.peg.name"), M::Solids, None),
     c("tool.paneling", || t!("tool.paneling.name"), M::Solids, None),

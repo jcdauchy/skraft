@@ -79,7 +79,7 @@ le bouton « Retirer » l'enlève : le tenon et sa mortaise.
 
 - Le bout qui touche doit être un rectangle.
 - Des pièces qui ne se touchent pas sont refusées : « aucun bout de la pièce A ne touche une
-  face de la pièce B ».
+  face de la pièce B ». Le message donne alors la distance qui les sépare au plus près.
 - En rafale, un clic sur une pièce qu'aucune autre ne touche dit « Aucune pièce ne touche un
   bout de celle-ci ».
 - Un tenon rond ne peut être renforcé.

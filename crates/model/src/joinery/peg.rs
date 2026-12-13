@@ -9,9 +9,8 @@ use serde::{Deserialize, Serialize};
 use skraft_i18n::t;
 use skraft_kernel::Primitive;
 use skraft_kernel::profile::Corner;
-use skraft_kernel::topo::PlanarFace;
 
-use super::faces::face_at;
+use super::faces::{face_at, stretches};
 use super::follow::{Carried, Follow};
 use crate::document::{Body, BodyDef, ComponentKind, Document, EntityPath, Id, Occurrence, Part, Sign, Source};
 use crate::ops::{Operation, Outcome, Scope, Solver};
@@ -128,46 +127,6 @@ pub struct PegLine {
 
 fn fault(f: PegFault) -> Error {
     Error::Invalid(Refusal::Peg(f))
-}
-
-/// Is `q`, in the plane of the face whose normal is `n`, inside it: a ray from it crosses its
-/// edges an odd number of times.
-fn inside(f: &PlanarFace, n: DVec3, q: DVec3) -> bool {
-    let x = n.any_orthonormal_vector();
-    let y = n.cross(x);
-    let flat = |p: DVec3| DVec2::new((p - q).dot(x), (p - q).dot(y));
-    let mut crossings = 0;
-    for (a, b) in &f.edges {
-        let (a, b) = (flat(*a), flat(*b));
-        // A ray a hair off the axis: through no vertex of a rectangle.
-        let tilt = 1.234e-4;
-        if (a.y - tilt * a.x > 0.0) != (b.y - tilt * b.x > 0.0) {
-            let t = (a.y - tilt * a.x) / ((a.y - tilt * a.x) - (b.y - tilt * b.x));
-            if a.x + t * (b.x - a.x) > 0.0 {
-                crossings += 1;
-            }
-        }
-    }
-    crossings % 2 == 1
-}
-
-/// The stretches of the line `o + s·d` (a part's axes) lying in the part, by its planar faces.
-fn stretches(faces: &[PlanarFace], o: DVec3, d: DVec3) -> Vec<(f64, f64)> {
-    let mut hits: Vec<f64> = faces
-        .iter()
-        .filter_map(|f| {
-            let p0 = *f.points.first()?;
-            let across = d.dot(f.normal);
-            if across.abs() < 1e-6 {
-                return None;
-            }
-            let s = (p0 - o).dot(f.normal) / across;
-            inside(f, f.normal, o + d * s).then_some(s)
-        })
-        .collect();
-    hits.sort_by(f64::total_cmp);
-    hits.dedup_by(|a, b| (*a - *b).abs() < TOUCH);
-    hits.chunks_exact(2).map(|c| (c[0], c[1])).collect()
 }
 
 /// The peg's outline, `sides` sides, `width` across its flats, its X along a side.

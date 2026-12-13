@@ -58,7 +58,7 @@ decision replaced. What is not built yet is not described here.
 [Solid tools](tools/solid-tools.md) · [Rounds and chamfers](tools/rounds.md) ·
 [Tapers](tools/taper.md) ·
 [Reorient](tools/reorient.md) · [Slice](tools/slice.md) · [Trim](tools/trim.md) · [Paneling](tools/paneling.md) · [Flip](tools/flip.md) ·
-[Quick tools](tools/quick-tools.md) · [Tenon and mortise](tools/tenon-mortise.md) · [Loose tenons](tools/loose-tenons.md) · [Peg](tools/peg.md)
+[Quick tools](tools/quick-tools.md) · [Tenon and mortise](tools/tenon-mortise.md) · [Loose tenons](tools/loose-tenons.md) · [Tongue and groove](tools/tongue-groove.md) · [Peg](tools/peg.md)
 
 **Interface** — [Application interface](ui/interface.md) · [Commands](ui/commands.md) ·
 [Ribbon](ui/ribbon.md) · [Workspaces](ui/workspaces.md) · [Parts list](ui/parts-list.md) · [Drawing](ui/drawing.md) · [Title bar](ui/title-bar.md) · [Updates](ui/updates.md) · [File tabs](ui/file-tabs.md) ·

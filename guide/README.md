@@ -169,6 +169,7 @@ page is in a part and every heading's French is its keys'.
 - [Empreindre](fr/imprint.md) · [Imprint](en/imprint.md)
 - [Tenon et mortaise](fr/tenon-mortise.md)
 - [Faux tenons](fr/loose-tenons.md)
+- [Rainure et languette](fr/tongue-groove.md)
 - [Cheviller](fr/peg.md)
 
 #### Inspecter · `ribbon.tab.inspect`

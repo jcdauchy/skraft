@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use skraft_model::{
     Asset, Id, Material, Operation, PlacedPart, Refusal, TenonDirection, TenonFault, TenonJoint, TenonRole, TenonShape, TenonTarget,
 };
-use skraft_model::{Biscuit, LooseKind, PegShape, PegSpec};
+use skraft_model::{Biscuit, GrooveKind, LooseKind, PegShape, PegSpec};
 use skraft_tools::{Editor, Key, Modifiers, OptionValue, Projection, StandardView, ToolInput, ToolKind};
 
 use crate::json::{self, v3};
@@ -18,6 +18,7 @@ use crate::params::{
 };
 use crate::params::{CloseParams, OpenParams, OptionInput, OptionSetting, SelectParams, SignName, SignParams};
 use crate::params::{FailuresParams, LogParams, RecordAction, RecordParams};
+use crate::params::{GrooveKindName, GrooveParams};
 use crate::params::{JointParams, TenonDirectionName, TenonParams, TenonShapeName};
 use crate::params::{KindName, MaterialAddParams, MaterialChooseParams, MaterialEditParams, MaterialParams, TextureInput};
 use crate::params::{LooseKindName, LooseParams};
@@ -57,6 +58,8 @@ pub fn call(e: &mut Editor, call: &Call) -> Option<Outcome> {
         "joint.remove" => call.params().and_then(|p| joint_remove(e, &p)),
         "joint.peg" => call.params().and_then(|p| joint_peg(e, &p)),
         "joint.loose" => call.params().and_then(|p| joint_loose(e, &p)),
+        "joint.groove" => call.params().and_then(|p| joint_groove(e, &p)),
+        "joint.groove_remove" => call.params().and_then(|p| groove_remove(e, &p)),
         "joint.loose_remove" => call.params().and_then(|p| loose_remove(e, &p)),
         "joint.peg_remove" => call.params().and_then(|p| peg_remove(e, &p)),
         "tool.state" => call.params::<NoParams>().map(|_| tool_state(e)),
@@ -506,6 +509,61 @@ fn joint_loose(e: &mut Editor, p: &LooseParams) -> Outcome {
 fn loose_remove(e: &mut Editor, p: &LooseParams) -> Outcome {
     let (first, second) = (ids(&p.first), ids(&p.second));
     let (revision, pending) = started(e, Operation::RemoveLoose { first, second })?;
+    Ok(Answer::Json(json!({ "revision": revision, "pending": pending })))
+}
+
+/// `joint.groove`.
+fn joint_groove(e: &mut Editor, p: &GrooveParams) -> Outcome {
+    let (groove, tongue) = (ids(&p.groove), ids(&p.tongue));
+    let there = e.document().groove_joint(&groove, &tongue).map_err(|err| Error::Failed(err.to_string()))?;
+    let mut spec = there.current.unwrap_or_default();
+    if let Some(kind) = p.kind {
+        spec.kind = match kind {
+            GrooveKindName::Tongue => GrooveKind::Tongue,
+            GrooveKindName::Spline => GrooveKind::Spline,
+            GrooveKindName::Dovetail => GrooveKind::Dovetail,
+            GrooveKindName::Teeth => GrooveKind::Teeth,
+        };
+    }
+    // A thickness given means it, not the third.
+    if p.thickness.is_some() {
+        spec.third = false;
+    }
+    spec.third = p.third.unwrap_or(spec.third);
+    if let Some(offset) = p.offset {
+        (spec.centred, spec.offset) = (false, offset);
+    }
+    for (value, given) in [
+        (&mut spec.thickness, p.thickness),
+        (&mut spec.depth, p.depth),
+        (&mut spec.shoulder1, p.shoulder1),
+        (&mut spec.shoulder2, p.shoulder2),
+        (&mut spec.angle, p.angle),
+        (&mut spec.pitch, p.pitch),
+        (&mut spec.tip, p.tip),
+        (&mut spec.clearance, p.clearance),
+        (&mut spec.gap, p.gap),
+    ] {
+        if let Some(given) = given {
+            *value = given;
+        }
+    }
+    let contact = there.contact;
+    spec.check(contact.length, contact.width).map_err(|f| Error::Failed(skraft_model::Error::Invalid(Refusal::Groove(f)).to_string()))?;
+    let (revision, pending) = started(e, Operation::Groove { groove, tongue, spec })?;
+    Ok(Answer::Json(json!({
+        "revision": revision,
+        "pending": pending,
+        "groove": spec,
+        "contact": { "length": contact.length, "width": contact.width },
+        "lonely_copies": there.lonely,
+    })))
+}
+
+/// `joint.groove_remove`.
+fn groove_remove(e: &mut Editor, p: &GrooveParams) -> Outcome {
+    let (groove, tongue) = (ids(&p.groove), ids(&p.tongue));
+    let (revision, pending) = started(e, Operation::RemoveGroove { groove, tongue })?;
     Ok(Answer::Json(json!({ "revision": revision, "pending": pending })))
 }
 

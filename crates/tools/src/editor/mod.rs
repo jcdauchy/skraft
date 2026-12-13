@@ -113,6 +113,8 @@ pub struct Editor {
     peg_ready: Option<crate::tools::peg::PegTarget>,
     /// The parts « Faux tenons » picked, until the app takes them for its box.
     loose_ready: Option<(Vec<Id>, Vec<Id>)>,
+    /// The parts « Rainure et languette » picked, until the app takes them for its box.
+    groove_ready: Option<(Vec<Id>, Vec<Id>)>,
     /// The parts seated in one part that overlap, as the kernel last answered.
     link_overlaps: skraft_model::LinkOverlaps,
     overlap_memo: skraft_model::OverlapMemo,
@@ -369,6 +371,7 @@ impl Editor {
             tenon_ready: None,
             peg_ready: None,
             loose_ready: None,
+            groove_ready: None,
             link_overlaps: Default::default(),
             overlap_memo: Default::default(),
             overlap_ask: None,
@@ -2300,6 +2303,10 @@ impl Editor {
                 self.tenon_ready = Some((target, burst));
             }
             Command::Peg(target) => self.peg_ready = Some(target),
+            Command::Groove { groove, tongue, shown } => {
+                self.asked_marks = Some(*shown);
+                self.groove_ready = Some((groove, tongue));
+            }
             Command::Loose { first, second, shown } => {
                 self.asked_marks = Some(*shown);
                 self.loose_ready = Some((first, second));

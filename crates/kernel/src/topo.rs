@@ -3,7 +3,7 @@
 //! an edge's curve. No kernel: the record alone.
 
 use glam::DVec3;
-use solidcore_record::brep::{Curve, Surface};
+use solidcore_record::brep::{Curve, Loop, Shell, Surface};
 
 use crate::Solid;
 
@@ -56,6 +56,9 @@ impl ChamferSize {
 pub struct PlanarFace {
     /// Its plane's unit normal, its side whichever.
     pub normal: DVec3,
+    /// Its normal out of the material, as the solid's shells use the face; none for a face no
+    /// solid region holds.
+    pub out: Option<DVec3>,
     /// Its vertices, every loop's together.
     pub points: Vec<DVec3>,
     /// Its edges, each by its two ends.
@@ -188,11 +191,20 @@ impl Solid {
 
     /// Its planar faces, in the record's order.
     pub fn planar_faces(&self) -> Vec<PlanarFace> {
+        let senses = self.face_senses();
         let mut faces: Vec<Option<PlanarFace>> = self
             .record
             .faces
             .iter()
-            .map(|f| plane_normal(&f.surface).map(|normal| PlanarFace { normal, points: Vec::new(), edges: Vec::new(), curved: false }))
+            .enumerate()
+            .map(|(k, f)| {
+                let normal = plane_normal(&f.surface)?;
+                // The side the record's orientation is told of: the surface's own, or that of
+                // the NURBS it is parameterised on, about which the outer loop turns.
+                let natural = if f.nurbs.is_none() { Some(normal) } else { self.loop_normal(k) };
+                let out = senses[k].zip(natural).map(|(forward, n)| if forward { n } else { -n });
+                Some(PlanarFace { normal, out, points: Vec::new(), edges: Vec::new(), curved: false })
+            })
             .collect();
         for e in 0..self.record.edges.len() {
             let Some(shape) = self.edge_shape(e as u32) else { continue };
@@ -213,6 +225,40 @@ impl Solid {
             }
         }
         faces.into_iter().flatten().collect()
+    }
+
+    /// Per face, whether its normal out of the material is its surface's natural one, by the
+    /// shells of the solid regions.
+    fn face_senses(&self) -> Vec<Option<bool>> {
+        let mut senses = vec![None; self.record.faces.len()];
+        for region in self.record.regions.iter().skip(1).filter(|r| !r.void) {
+            for &shell in &region.shells {
+                let Some(Shell::Faces { faces, .. }) = self.record.shells.get(shell as usize) else { continue };
+                for used in faces {
+                    if let Some(sense) = senses.get_mut(used.face as usize) {
+                        sense.get_or_insert(used.forward);
+                    }
+                }
+            }
+        }
+        senses
+    }
+
+    /// The side face `k`'s first loop turns counter-clockwise about, by its vertices.
+    fn loop_normal(&self, k: usize) -> Option<DVec3> {
+        let Loop::Edges { edges } = self.record.faces.get(k)?.loops.first()? else { return None };
+        let points: Vec<DVec3> = edges
+            .iter()
+            .filter_map(|o| {
+                let edge = self.record.edges.get(o.edge as usize)?;
+                let start = edge.vertices[usize::from(!o.forward)];
+                self.record.vertices.get(start as usize).map(|v| v3(v.point))
+            })
+            .collect();
+        let first = *points.first()?;
+        let n: DVec3 = points.windows(2).map(|w| (w[0] - first).cross(w[1] - first)).sum();
+        let n = n.normalize_or_zero();
+        (n != DVec3::ZERO).then_some(n)
     }
 
     /// Edge `e`'s shape.

@@ -11,6 +11,7 @@ use skraft_i18n::t;
 use skraft_kernel::Primitive;
 use skraft_kernel::profile::Corner;
 
+use super::Apart;
 use super::faces::{Box2, extent, outward, placed_faces, rectangle_axes};
 use super::follow::{Carried, Follow};
 use crate::document::{Body, BodyDef, ComponentKind, Document, Id, Occurrence, Part, Sign, Source};
@@ -128,8 +129,8 @@ pub struct LooseRecipe {
 pub enum LooseFault {
     /// The two are one occurrence.
     SamePart,
-    /// No face of one lies on a face of the other.
-    NoContact,
+    /// No face of one lies on a face of the other: how far apart they are, when they are.
+    NoContact(Option<Apart>),
     /// A length that is no number or out of range.
     Size,
     /// The elements do not fit in the contact.
@@ -325,19 +326,17 @@ fn prisms(spec: &LooseSpec, c: &LooseContact, centre: DVec3) -> (Prism, [Prism; 
 
 /// The contact of the faces of two parts, the second's in the first's axes: their largest
 /// overlap.
-fn contact(a: &Part, other: &[skraft_kernel::topo::PlanarFace], other_points: &[DVec3]) -> Option<LooseContact> {
+pub(crate) fn contact(a: &Part, other: &[skraft_kernel::topo::PlanarFace], other_points: &[DVec3]) -> Option<LooseContact> {
     let points = a.shape().vertex_points();
     let mut best: Option<(f64, LooseContact)> = None;
     for f in a.shape().planar_faces() {
         let Some(n) = outward(&f, &points) else { continue };
         let Some(face) = rectangle_axes(&f, n) else { continue };
         let Box2 { origin, u, v, .. } = face;
-        if extent(other_points, origin, n).1 <= TOUCH {
-            continue;
-        }
         for g in other {
+            // Against it: in its plane, looking the other way.
             let level = g.points.first().is_some_and(|p| (*p - origin).dot(n).abs() <= TOUCH);
-            if !level || g.normal.dot(n).abs() < 1.0 - 1e-9 {
+            if !level || !outward(g, other_points).is_some_and(|m| m.dot(n) < -1.0 + 1e-9) {
                 continue;
             }
             let (au, av) = (extent(&g.points, origin, u), extent(&g.points, origin, v));
@@ -377,7 +376,8 @@ impl Document {
         let pose = from_t.inverse() * to_t;
         let other = placed_faces(b.shape().planar_faces(), &pose);
         let other_points: Vec<DVec3> = b.shape().vertex_points().iter().map(|p| pose.transform_point3(*p)).collect();
-        let found = contact(a, &other, &other_points).ok_or(fault(LooseFault::NoContact))?;
+        let found = contact(a, &other, &other_points)
+            .ok_or_else(|| fault(LooseFault::NoContact(Apart::between(&a.shape().planar_faces(), &other, &self.settings.units))))?;
 
         let (Some(f), Some(s)) = (first.last(), second.last()) else { return Err(fault(LooseFault::SamePart)) };
         let between = [*f, *s];
@@ -467,7 +467,7 @@ impl Document {
     }
 
     /// The occurrences `elements` taken away, wherever they lie, and their parts left unplaced.
-    fn remove_elements(&mut self, elements: &BTreeSet<Id>) -> Result<()> {
+    pub(crate) fn remove_elements(&mut self, elements: &BTreeSet<Id>) -> Result<()> {
         let holders: Vec<(Id, Vec<Id>)> = self
             .components
             .iter()

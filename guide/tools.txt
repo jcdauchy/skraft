@@ -22,6 +22,7 @@ tool.trim          trim           say: tool.cut_plane
 tool.paneling      paneling
 tool.tenon_mortise tenon-mortise
 tool.loose_tenons  loose-tenons
+tool.tongue_groove tongue-groove
 tool.peg           peg
 tool.round         round
 tool.chamfer       chamfer

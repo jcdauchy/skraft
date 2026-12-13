@@ -370,6 +370,16 @@ fn samples() -> Vec<Sample> {
             h.apply(Operation::Loose { first: vec![rail], second: vec![leg], spec: super::loose::spec() }).unwrap();
             Operation::RemoveLoose { first: vec![rail], second: vec![leg] }
         },
+        // A tongue and groove (docs/tools/tongue-groove.md).
+        |h| {
+            let (a, b) = super::groove::boards(h);
+            Operation::Groove { groove: vec![a], tongue: vec![b], spec: GrooveSpec::default() }
+        },
+        |h| {
+            let (a, b) = super::groove::boards(h);
+            h.apply(Operation::Groove { groove: vec![a], tongue: vec![b], spec: GrooveSpec::default() }).unwrap();
+            Operation::RemoveGroove { groove: vec![a], tongue: vec![b] }
+        },
         // A peg through a tenon and its mortise (docs/tools/peg.md).
         |h| {
             let (at, into) = super::peg::pegged(h);

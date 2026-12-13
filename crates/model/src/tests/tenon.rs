@@ -173,7 +173,9 @@ fn what_cannot_be_a_tenon_is_refused() {
     let mut h = History::default();
     let (rail, leg) = rail_and_leg(&mut h, DAffine3::IDENTITY);
     let far = part_at(&mut h, LEG, DAffine3::from_translation(DVec3::new(900.0, 0.0, 0.0)));
-    refused(tenon(&mut h, rail, far, spec()), TenonFault::NoContact);
+    // 600 mm past the rail's end.
+    let apart = Apart { microns: 600_000, unit: LengthUnit::Millimeter, decimals: 1 };
+    refused(tenon(&mut h, rail, far, spec()), TenonFault::NoContact(Some(apart)));
     refused(tenon(&mut h, rail, rail, spec()), TenonFault::SamePart);
     refused(tenon(&mut h, rail, leg, TenonSpec { thickness: 15.0, ..spec() }), TenonFault::Thickness);
     refused(tenon(&mut h, rail, leg, TenonSpec { shoulder1: 55.0, ..spec() }), TenonFault::Width);
@@ -373,4 +375,77 @@ fn the_other_part_of_a_click_is_found() {
     let doc = h.document();
     assert_eq!(doc.tenon_partner(&[rail], DVec3::new(280.0, 30.0, 20.0)), Some(vec![leg]));
     assert_eq!(doc.tenon_partner(&[rail], DVec3::new(20.0, 30.0, 20.0)), Some(vec![other]));
+}
+
+#[test]
+fn a_tenon_goes_from_an_end_something_else_stands_past() {
+    let mut h = History::default();
+    let (rail, leg) = rail_and_leg(&mut h, DAffine3::IDENTITY);
+    // A lug past the rail's end, beside the leg.
+    let primitive = Primitive::Box { origin: DVec3::new(290.0, -10.0, 0.0), size: DVec3::new(20.0, 10.0, 20.0) };
+    let target = EntityPath::root(rail);
+    h.apply(Operation::AddBody { target, primitive, placement: DAffine3::IDENTITY, sign: Sign::Positive, scope: Scope::All }).unwrap();
+    let before = volume(&h, rail);
+    let there = h.document().tenon_joint(&both(rail, leg)).unwrap();
+    close(there.face.width, 60.0);
+    tenon(&mut h, rail, leg, spec()).unwrap();
+    close(volume(&h, rail) - before, 40.0 * 8.0 * 25.0);
+}
+
+/// A box added to the part of `occurrence`, in its axes.
+pub(super) fn add(h: &mut History, occurrence: Id, origin: DVec3, size: DVec3) {
+    let primitive = Primitive::Box { origin, size };
+    let target = EntityPath::root(occurrence);
+    h.apply(Operation::AddBody { target, primitive, placement: DAffine3::IDENTITY, sign: Sign::Positive, scope: Scope::All }).unwrap();
+}
+
+/// Reliefs that leave neither face of the rail and leg contact at the edge of its part: a
+/// tongue standing out of the leg's face well below the rail, a lug past the rail's end.
+fn relieve(h: &mut History, rail: Id, leg: Id) {
+    add(h, leg, DVec3::new(-10.0, 25.0, 0.0), DVec3::new(10.0, 10.0, 200.0));
+    add(h, rail, DVec3::new(290.0, -10.0, 0.0), DVec3::new(20.0, 10.0, 20.0));
+}
+
+#[test]
+fn a_joint_behind_reliefs_is_changed_and_taken_away() {
+    let mut h = History::default();
+    let (rail, leg) = rail_and_leg(&mut h, DAffine3::IDENTITY);
+    relieve(&mut h, rail, leg);
+    let (before_rail, before_leg) = (volume(&h, rail), volume(&h, leg));
+    tenon(&mut h, rail, leg, spec()).unwrap();
+    close(volume(&h, leg) - before_leg, -40.0 * 8.0 * 27.0);
+    let longer = TenonSpec { length: 30.0, ..spec() };
+    tenon(&mut h, rail, leg, longer).unwrap();
+    close(volume(&h, rail) - before_rail, 40.0 * 8.0 * 30.0);
+    close(volume(&h, leg) - before_leg, -40.0 * 8.0 * 32.0);
+    h.apply(Operation::RemoveTenon { target: both(rail, leg) }).unwrap();
+    close(volume(&h, rail), before_rail);
+    close(volume(&h, leg), before_leg);
+}
+
+#[test]
+fn a_tenon_and_a_mortise_alone_go_on_faces_behind_reliefs() {
+    let mut h = History::default();
+    let (rail, leg) = rail_and_leg(&mut h, DAffine3::IDENTITY);
+    relieve(&mut h, rail, leg);
+    let (before_rail, before_leg) = (volume(&h, rail), volume(&h, leg));
+    let end = TenonTarget::Tenon { part: vec![rail], at: DVec3::new(300.0, 30.0, 10.0) };
+    make(&mut h, &end, spec()).unwrap();
+    close(volume(&h, rail) - before_rail, 40.0 * 8.0 * 25.0);
+    // The leg's face, clear of its tongue.
+    let face = TenonTarget::Mortise { part: vec![leg], at: DVec3::new(300.0, 5.0, 100.0) };
+    let thin = TenonSpec { shoulder1: 2.0, shoulder2: 2.0, ..spec() };
+    make(&mut h, &face, thin).unwrap();
+    assert!(volume(&h, leg) < before_leg - 1000.0);
+}
+
+/// A lug in the plane of the rail's end, apart from it: what the end measures is the end.
+#[test]
+fn a_joint_is_measured_on_its_own_face_when_another_lies_in_its_plane() {
+    let mut h = History::default();
+    let (rail, leg) = rail_and_leg(&mut h, DAffine3::IDENTITY);
+    add(&mut h, rail, DVec3::new(250.0, -30.0, 0.0), DVec3::new(10.0, 30.0, 20.0));
+    add(&mut h, rail, DVec3::new(260.0, -30.0, 0.0), DVec3::new(40.0, 10.0, 20.0));
+    tenon(&mut h, rail, leg, spec()).unwrap();
+    close(h.document().tenon_joint(&both(rail, leg)).unwrap().face.width, 60.0);
 }

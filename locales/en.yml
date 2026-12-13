@@ -1358,6 +1358,24 @@ imprint:
   bad_value: "unreadable value"
   ok: "Imprint"
 
+# The box of « Rainure et languette » (docs/tools/tongue-groove.md).
+groove_box:
+  title: "Tongue and groove"
+  view: "End view"
+  tongue: "Tongue"
+  tongue_tip: "A tongue on B, its groove in A"
+  spline: "Loose spline"
+  spline_tip: "A groove in each part, a spline between them"
+  dovetail: "Dovetail"
+  dovetail_tip: "A sliding dovetail"
+  teeth: "Teeth"
+  teeth_tip: "Finger joints and matched cutters, across the thickness"
+  widest: "Width at the bottom"
+  angle: "Angle"
+  pitch: "Tooth pitch"
+  tip: "Flat at the tip"
+  stopped: "Stopped groove"
+
 # The box of « Faux tenons » (docs/tools/loose-tenons.md).
 loose_box:
   title: "Loose tenons"
@@ -1521,6 +1539,14 @@ status:
     next_failed: "the next task failed: %{error}"
 
 tool:
+  groove:
+    name: "Tongue and groove"
+    hint:
+      first: "Click part A, which takes the groove"
+      second: "Click part B, which carries the tongue and touches part A"
+    step:
+      first: "Choose the grooved part"
+      second: "Choose the tongued part"
   loose:
     name: "Loose tenons"
     hint:
@@ -2224,6 +2250,8 @@ operation:
   remove_peg: "Remove the peg"
   loose: "Loose tenons"
   remove_loose: "Remove the loose tenons"
+  groove: "Tongue and groove"
+  remove_groove: "Remove the tongue and groove"
   slice: "Slice"
   detach: "Detach"
   set_slice: "Edit the Slicing"
@@ -2311,6 +2339,7 @@ unit:
   foot: "Feet"
 
 default_name:
+  spline: "Spline"
   dowel: "Dowel"
   domino: "Domino"
   biscuit: "Biscuit"
@@ -2452,8 +2481,12 @@ error:
     peg_no_assembly: "only one part along the line: nothing to peg"
     peg_size: "diameter, protrusion or taper out of range"
     peg_not_a_peg: "this is not a peg"
+    groove_thickness: "the tongue does not fit in the thickness"
+    groove_length: "the shoulders leave the groove no length"
+    groove_neck: "the dovetail has no neck left: lower the angle or the depth"
     loose_same_part: "two parts are needed"
     loose_no_contact: "no face of one part touches a face of the other"
+    apart: "%{message}: %{gap} between their flat faces at the nearest"
     loose_size: "a dimension is zero, negative or out of range"
     loose_room: "the elements do not fit where the two parts touch"
     loose_count: "the number of elements goes from 1 to %{max}"

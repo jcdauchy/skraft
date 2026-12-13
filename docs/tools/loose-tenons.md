@@ -27,6 +27,15 @@ its behaviour rewritten.
 **Why** bodies of their own and no link: each part is drilled by itself, and a biscuit's slot is
 not the biscuit's shape.
 
+## Parts that do not touch
+
+Two faces touch when they lie in one plane (to 0.01 mm), look opposite ways and share some area.
+Which way a face looks is read from the solid's shells, so a tongue or a lug elsewhere on the
+part hides nothing. When none do, the error says how far apart the flat faces of the two parts
+are at the nearest, in the document's unit: tenons, loose tenons and tongue and groove alike. It
+says nothing of a distance when the parts meet by an edge only or run into one another. *Why* a
+distance: a gap of a few millimetres cannot be seen on screen.
+
 ## Following
 
 The elements and their housings follow the parts, as the linked machinings do

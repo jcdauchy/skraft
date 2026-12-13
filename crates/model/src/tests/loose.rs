@@ -200,3 +200,73 @@ fn dowels_go_with_the_part_holding_them_when_it_goes() {
     assert_eq!(doc.module(doc.root()).unwrap().occurrences().len(), 1, "the leg alone, its holes drilled");
     assert!(volume(&h, leg) < leg_volume);
 }
+
+/// A tongue or a haunch elsewhere on a part leaves the face touched short of the part's edge:
+/// it is touched all the same (seen on a real model, legs tongued for their panels).
+#[test]
+fn a_face_behind_something_standing_out_is_touched_all_the_same() {
+    let mut h = History::default();
+    let (rail, leg, _, _) = parts(&mut h);
+    // On the leg, a tongue standing out of the face the rail touches, well below the rail; on
+    // the rail, a lug past its end, beside the leg.
+    for (target, origin) in [(leg, DVec3::new(-10.0, 25.0, 0.0)), (rail, DVec3::new(290.0, -10.0, 0.0))] {
+        let size = if target == leg { DVec3::new(10.0, 10.0, 200.0) } else { DVec3::new(20.0, 10.0, 20.0) };
+        let primitive = Primitive::Box { origin, size };
+        let target = EntityPath::root(target);
+        h.apply(Operation::AddBody { target, primitive, placement: DAffine3::IDENTITY, sign: Sign::Positive, scope: Scope::All }).unwrap();
+    }
+    for (first, second) in [(rail, leg), (leg, rail)] {
+        let contact = h.document().loose_joint(&[first], &[second]).unwrap().contact;
+        assert!((contact.length - 60.0).abs() < 1e-6 && (contact.width - 20.0).abs() < 1e-6, "{contact:?}");
+    }
+    assert!(h.document().groove_joint(&[leg], &[rail]).is_ok());
+    let (rail_volume, leg_volume) = (volume(&h, rail), volume(&h, leg));
+    joined(&mut h, rail, leg, spec()).unwrap();
+    close(rail_volume - volume(&h, rail), 2.0 * PI * 16.0 * 21.0);
+    close(leg_volume - volume(&h, leg), 2.0 * PI * 16.0 * 21.0);
+}
+
+#[test]
+fn loose_tenons_behind_reliefs_are_changed_and_taken_away() {
+    let mut h = History::default();
+    let (rail, leg, _, _) = parts(&mut h);
+    super::tenon::add(&mut h, leg, DVec3::new(-10.0, 25.0, 0.0), DVec3::new(10.0, 10.0, 200.0));
+    super::tenon::add(&mut h, rail, DVec3::new(290.0, -10.0, 0.0), DVec3::new(20.0, 10.0, 20.0));
+    let (rail_volume, leg_volume) = (volume(&h, rail), volume(&h, leg));
+    for kind in [LooseKind::Dowel, LooseKind::Domino, LooseKind::Biscuit] {
+        let wanted = LooseSpec { kind, count: 1, ..spec() };
+        joined(&mut h, rail, leg, wanted).unwrap();
+        assert!(volume(&h, rail) < rail_volume - 100.0, "{kind:?}");
+        assert!(volume(&h, leg) < leg_volume - 100.0, "{kind:?}");
+    }
+    h.apply(Operation::RemoveLoose { first: vec![rail], second: vec![leg] }).unwrap();
+    close(volume(&h, rail), rail_volume);
+    close(volume(&h, leg), leg_volume);
+}
+
+/// The message of parts that do not touch says how far apart they are.
+#[test]
+fn parts_apart_are_told_how_far() {
+    let mut h = History::default();
+    let (rail, leg, _, _) = parts(&mut h);
+    let told = |h: &History| match h.document().loose_joint(&[rail], &[leg]) {
+        Err(Error::Invalid(Refusal::Loose(LooseFault::NoContact(apart)))) => apart.map(|a| a.mm()),
+        other => panic!("expected no contact, got {other:?}"),
+    };
+    let context = h.document().root();
+    let moved = |h: &mut History, by: DVec3| {
+        let transform = DAffine3::from_translation(by);
+        h.apply(Operation::Transform { context, entities: vec![rail], transform }).unwrap();
+    };
+    // 4 mm short of the leg.
+    moved(&mut h, DVec3::X * -4.0);
+    assert_eq!(told(&h), Some(4.0));
+    let error = h.document().loose_joint(&[rail], &[leg]).unwrap_err().to_string();
+    assert!(error.contains("4 mm"), "{error}");
+    // Past its side as well: from edge to edge.
+    moved(&mut h, DVec3::Y * 63.0);
+    close(told(&h).unwrap(), 5.0);
+    // Into one another: no distance to tell.
+    moved(&mut h, DVec3::new(14.0, -63.0, 0.0));
+    assert_eq!(told(&h), None);
+}

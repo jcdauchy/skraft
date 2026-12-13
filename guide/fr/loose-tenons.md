@@ -57,7 +57,9 @@ Le menu « Préréglages » garde les assemblages qui servent souvent.
 ## Bon à savoir
 
 - Les deux pièces doivent se toucher par une face : bout contre face, chant contre chant, ou à
-  plat. Sinon « les deux pièces ne se touchent par aucune face ».
+  plat. Sinon « les deux pièces ne se touchent par aucune face ». Le message donne alors la
+  distance qui les sépare au plus près : un vide de quelques millimètres ne se voit pas à
+  l'écran.
 - La liste des pièces compte les tourillons, dominos et lamelles parmi les articles achetés.
 - Les copies placées de la même façon reçoivent leurs éléments avec les autres.
 - Les éléments suivent la pièce A : déplacée le long de la pièce B, elle emmène les éléments

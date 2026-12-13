@@ -1491,6 +1491,24 @@ imprint:
   bad_value: "valeur illisible"
   ok: "Empreindre"
 
+# The box of « Rainure et languette » (docs/tools/tongue-groove.md).
+groove_box:
+  title: "Rainure et languette"
+  view: "Vue en bout"
+  tongue: "Languette"
+  tongue_tip: "Une languette sur B, sa rainure dans A"
+  spline: "Fausse languette"
+  spline_tip: "Une rainure dans chaque pièce, une languette rapportée"
+  dovetail: "Queue d'aronde"
+  dovetail_tip: "Une queue d'aronde coulissante"
+  teeth: "Dents"
+  teeth_tip: "Entures et fraises à bouveter, sur toute l'épaisseur"
+  widest: "Largeur au fond"
+  angle: "Angle"
+  pitch: "Pas des dents"
+  tip: "Méplat en bout"
+  stopped: "Rainure arrêtée"
+
 # The box of « Faux tenons » (docs/tools/loose-tenons.md).
 loose_box:
   title: "Faux tenons"
@@ -1671,6 +1689,14 @@ status:
 # The tools: their name (option bar, menus), the status bar hints at each step, the
 # measurements box's label, their options and what they say when they refuse.
 tool:
+  groove:
+    name: "Rainure et languette"
+    hint:
+      first: "Cliquer la pièce A, qui reçoit la rainure"
+      second: "Cliquer la pièce B, qui porte la languette et touche la pièce A"
+    step:
+      first: "Choisir la pièce de la rainure"
+      second: "Choisir la pièce de la languette"
   loose:
     name: "Faux tenons"
     hint:
@@ -2412,6 +2438,8 @@ operation:
   remove_peg: "Retirer la cheville"
   loose: "Faux tenons"
   remove_loose: "Retirer les faux tenons"
+  groove: "Rainure et languette"
+  remove_groove: "Retirer la rainure et languette"
   # Generators (decision 0078).
   slice: "Trancher"
   detach: "Détacher"
@@ -2507,6 +2535,7 @@ unit:
 # The names new components and body definitions get (then the user's to change): the code
 # numbers them, « Pièce#1 » (docs/model/data-model.md, docs/model/bodies.md#body-names).
 default_name:
+  spline: "Fausse languette"
   dowel: "Tourillon"
   domino: "Domino"
   biscuit: "Lamelle"
@@ -2658,8 +2687,12 @@ error:
     peg_no_assembly: "une seule pièce sur l'axe : rien à cheviller"
     peg_size: "diamètre, dépassement ou effilement hors limites"
     peg_not_a_peg: "ce n'est pas une cheville"
+    groove_thickness: "la languette ne tient pas dans l'épaisseur"
+    groove_length: "les épaulements ne laissent aucune longueur à la rainure"
+    groove_neck: "la queue d'aronde n'a plus de col : réduire l'angle ou la profondeur"
     loose_same_part: "il faut deux pièces"
     loose_no_contact: "les deux pièces ne se touchent par aucune face"
+    apart: "%{message} : au plus près, %{gap} entre leurs faces planes"
     loose_size: "une dimension est nulle, négative ou hors limites"
     loose_room: "les éléments ne tiennent pas dans le contact des deux pièces"
     loose_count: "le nombre d'éléments va de 1 à %{max}"

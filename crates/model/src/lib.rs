@@ -54,7 +54,9 @@ pub use io::export::{ExportFormat, ExportPlan};
 pub use io::file::{Content, EXTENSION, FORMAT, FileView, SeenBoard, SeenCamera, SeenProjection, VERSION};
 pub use io::skp::ImportReport;
 pub use io::step::StepReport;
+pub use joinery::Apart;
 pub use joinery::follow::{Carried, Follow};
+pub use joinery::groove::{GrooveFault, GrooveJoint, GrooveKind, GrooveRecipe, GrooveSpec};
 pub use joinery::loose::{Biscuit, LooseContact, LooseFault, LooseJoint, LooseKind, LooseRecipe, LooseSpec, MAX_LOOSE};
 pub use joinery::peg::{PegFault, PegLine, PegRecipe, PegShape, PegSpec};
 pub use joinery::tenon::{
@@ -129,6 +131,8 @@ pub enum Refusal {
     Peg(PegFault),
     /// Dowels, dominos or biscuits cannot be placed (docs/tools/loose-tenons.md).
     Loose(LooseFault),
+    /// A tongue and groove cannot be made (docs/tools/tongue-groove.md).
+    Groove(GrooveFault),
     RootPlaced,
     RootDeleted,
     /// A part is not combined with itself.
@@ -326,6 +330,14 @@ pub fn blend_refusal(r: &kernel::names::NodeRefusal) -> String {
     }
 }
 
+/// `message`, and how far apart the two parts it is about are.
+fn with_gap(message: String, apart: Option<Apart>) -> String {
+    match apart {
+        Some(a) => t!("error.model.apart", message = message, gap = a.text()),
+        None => message,
+    }
+}
+
 impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&match self {
@@ -367,9 +379,18 @@ impl std::fmt::Display for Refusal {
             Refusal::LinkConflict => t!("error.model.link_conflict"),
             Refusal::NothingToImprint => t!("error.model.nothing_to_imprint"),
             Refusal::BadClearance => t!("error.model.bad_clearance"),
+            Refusal::Groove(f) => match f {
+                GrooveFault::SamePart => t!("error.model.loose_same_part"),
+                GrooveFault::NoContact(apart) => with_gap(t!("error.model.loose_no_contact"), *apart),
+                GrooveFault::Size => t!("error.model.loose_size"),
+                GrooveFault::Thickness => t!("error.model.groove_thickness"),
+                GrooveFault::Length => t!("error.model.groove_length"),
+                GrooveFault::Neck => t!("error.model.groove_neck"),
+                GrooveFault::Nothing => t!("error.model.tenon_nothing"),
+            },
             Refusal::Loose(f) => match f {
                 LooseFault::SamePart => t!("error.model.loose_same_part"),
-                LooseFault::NoContact => t!("error.model.loose_no_contact"),
+                LooseFault::NoContact(apart) => with_gap(t!("error.model.loose_no_contact"), *apart),
                 LooseFault::Size => t!("error.model.loose_size"),
                 LooseFault::Room => t!("error.model.loose_room"),
                 LooseFault::Count => t!("error.model.loose_count", max = MAX_LOOSE),
@@ -383,7 +404,7 @@ impl std::fmt::Display for Refusal {
             },
             Refusal::Tenon(f) => match f {
                 TenonFault::SamePart => t!("error.model.tenon_same_part"),
-                TenonFault::NoContact => t!("error.model.tenon_no_contact"),
+                TenonFault::NoContact(apart) => with_gap(t!("error.model.tenon_no_contact"), *apart),
                 TenonFault::EndNotRectangular => t!("error.model.tenon_end"),
                 TenonFault::Size => t!("error.model.tenon_size"),
                 TenonFault::Thickness => t!("error.model.tenon_thickness"),

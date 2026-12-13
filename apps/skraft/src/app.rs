@@ -88,6 +88,8 @@ pub struct SkraftApp {
     peg: Option<crate::workspaces::modelling::dialogs::peg::Dialog>,
     /// The box of « Faux tenons » open.
     loose: Option<crate::workspaces::modelling::dialogs::loose::Dialog>,
+    /// The box of « Rainure et languette » open.
+    groove: Option<crate::workspaces::modelling::dialogs::groove::Dialog>,
     /// A coat to delete that sequences lay, waiting for its confirmation: its document, its id,
     /// how many sequences (decision 0057).
     deleting_coat: Option<(u64, skraft_model::Id, usize)>,
@@ -272,6 +274,7 @@ pub(crate) fn tool_of(id: &str) -> Option<ToolKind> {
         "tool.tenon_mortise" => ToolKind::Tenon,
         "tool.peg" => ToolKind::Peg,
         "tool.loose_tenons" => ToolKind::Loose,
+        "tool.tongue_groove" => ToolKind::Groove,
         "tool.round" => ToolKind::Round,
         "tool.chamfer" => ToolKind::Chamfer,
         "tool.taper" => ToolKind::Taper,
@@ -385,6 +388,7 @@ impl SkraftApp {
             tenon: None,
             peg: None,
             loose: None,
+            groove: None,
             deleting_coat: None,
             quit_ok: false,
             #[cfg(target_arch = "wasm32")]
@@ -660,6 +664,7 @@ impl eframe::App for SkraftApp {
         self.tenon_dialog(&ctx);
         self.peg_dialog(&ctx);
         self.loose_dialog(&ctx);
+        self.groove_dialog(&ctx);
         self.view_picker_dialog(&ctx);
         for a in actions {
             self.act(a);

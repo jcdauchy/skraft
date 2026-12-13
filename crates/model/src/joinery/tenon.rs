@@ -12,7 +12,8 @@ use skraft_kernel::Primitive;
 use skraft_kernel::profile::Corner;
 use skraft_kernel::topo::PlanarFace;
 
-use super::faces::{Box2, covered, extent, face_at, holds, outward, placed_faces, rectangle_axes};
+use super::Apart;
+use super::faces::{Box2, covered, extent, face_at, holds, met, outward, placed_faces, rectangle_axes};
 use crate::document::{Body, BodyDef, BodySource, Document, Id, Part, Sign};
 use crate::links::imprints::ImprintPair;
 use crate::ops::{Outcome, Solver};
@@ -120,8 +121,9 @@ pub enum TenonTarget {
 pub enum TenonFault {
     /// The two are one occurrence.
     SamePart,
-    /// No end of the first part lies on a face of the second.
-    NoContact,
+    /// No end of the first part lies on a face of the second: how far apart they are, when they
+    /// are.
+    NoContact(Option<Apart>),
     /// No face of the part at the point.
     NoFace,
     /// The end touching is no rectangle.
@@ -574,6 +576,7 @@ fn section_along(face: &PlanarFace, faces: &[PlanarFace], n: DVec3) -> Option<Te
     let flat = |p: DVec3| p - d * (p - at).dot(d);
     let seen = PlanarFace {
         normal: d,
+        out: Some(d),
         points: face.points.iter().map(|p| flat(*p)).collect(),
         edges: face.edges.iter().map(|(a, b)| (flat(*a), flat(*b))).collect(),
         curved: false,
@@ -600,17 +603,13 @@ fn ends_of(face: &PlanarFace, faces: &[PlanarFace], n: DVec3) -> Option<Ends> {
     Ends::of(square, section_along(face, faces, n))
 }
 
-/// What the face `face` covers of a face of the other part lying in its plane, the other's wood
-/// past it (`faces`, `points`: the other's, in the same axes).
+/// What the face `face` covers of a face of the other part lying against it: in its plane,
+/// looking the other way (`faces`, `points`: the other's, in the same axes).
 fn contact(face: &Box2, faces: &[PlanarFace], points: &[DVec3]) -> f64 {
-    if extent(points, face.origin, face.n).1 <= TOUCH {
-        return 0.0;
-    }
     faces
         .iter()
-        .filter(|f| {
-            f.normal.dot(face.n).abs() > 1.0 - 1e-9 && f.points.first().is_some_and(|p| (*p - face.origin).dot(face.n).abs() <= TOUCH)
-        })
+        .filter(|f| f.points.first().is_some_and(|p| (*p - face.origin).dot(face.n).abs() <= TOUCH))
+        .filter(|f| outward(f, points).is_some_and(|n| n.dot(face.n) < -1.0 + 1e-9))
         .map(|f| covered(face, &f.points))
         .fold(0.0, f64::max)
 }
@@ -646,11 +645,16 @@ fn standing(part: &Part, role: TenonRole) -> Vec<(Ends, TenonRecipe, Vec<Id>)> {
             // The face as it now is (the part may have been stretched since): what of the part
             // lies in that plane, and the bodies' feet.
             let level = |p: &DVec3| (*p - origin).dot(n).abs() <= TOUCH;
-            let mut points: Vec<DVec3> =
-                faces.iter().filter(|f| f.normal.dot(n).abs() > 1.0 - 1e-9).flat_map(|f| f.points.iter().copied()).filter(level).collect();
-            for b in part.bodies.iter().filter(|b| bodies.contains(&b.id)) {
-                points.extend(part.solid_of(b).vertex_points().into_iter().map(|p| b.placement.transform_point3(p)).filter(level));
-            }
+            let feet: Vec<DVec3> = part
+                .bodies
+                .iter()
+                .filter(|b| bodies.contains(&b.id))
+                .flat_map(|b| part.solid_of(b).vertex_points().into_iter().map(|p| b.placement.transform_point3(p)))
+                .filter(level)
+                .collect();
+            let flat = faces.iter().filter(|f| f.normal.dot(n).abs() > 1.0 - 1e-9);
+            let mut points = met(flat, origin, n, (used.matrix3.x_axis, used.matrix3.y_axis), &feet);
+            points.extend(feet);
             if points.is_empty() {
                 return None;
             }
@@ -774,7 +778,8 @@ impl Document {
                         best = Some((area, rect.exact, f, n));
                     }
                 }
-                let (_, _, face, n) = best.ok_or(fault(TenonFault::NoContact))?;
+                let (_, _, face, n) =
+                    best.ok_or_else(|| fault(TenonFault::NoContact(Apart::between(&faces, &other, &self.settings.units))))?;
                 let ends = ends_of(face, &faces, n).ok_or(fault(TenonFault::EndNotRectangular))?;
                 (ends, None, Vec::new())
             }
@@ -860,7 +865,7 @@ impl Document {
         };
         let prisms = prisms(&face, spec, role).map_err(fault)?;
         if role == TenonRole::Tenon {
-            self.keep_cuts_off(part, &face, solver)?;
+            self.keep_cuts_off(part, face.origin, face.n, solver)?;
         }
         let sign = match role {
             TenonRole::Tenon => Sign::Positive,
@@ -934,17 +939,17 @@ impl Document {
     /// end a tenon goes out of would take the tenon away. The part's bodies are then put in a
     /// composition of their own, as a union does (docs/model/bodies.md#booleans-between-parts),
     /// for the tenons to be added beside it.
-    fn keep_cuts_off(&mut self, part: Id, face: &TenonFace, solver: &mut dyn Solver) -> Result<()> {
+    pub(crate) fn keep_cuts_off(&mut self, part: Id, origin: DVec3, n: DVec3, solver: &mut dyn Solver) -> Result<()> {
         let p = self.part(part)?;
         let plain = |b: &&Body| {
             let d = p.def_of(b);
-            d.source == BodySource::Local && d.tenon.is_none() && d.follow.is_none()
+            d.source == BodySource::Local && d.tenon.is_none() && d.follow.is_none() && d.groove.is_none()
         };
         let made_the_end = p.bodies.iter().filter(plain).filter(|b| b.sign != Sign::Positive).any(|b| {
             p.solid_of(b).planar_faces().iter().any(|f| {
                 let normal = b.placement.transform_vector3(f.normal);
-                let on = |q: &DVec3| (b.placement.transform_point3(*q) - face.origin).dot(face.n).abs() <= TOUCH;
-                normal.dot(face.n).abs() > 1.0 - 1e-9 && f.points.first().is_some_and(on)
+                let on = |q: &DVec3| (b.placement.transform_point3(*q) - origin).dot(n).abs() <= TOUCH;
+                normal.dot(n).abs() > 1.0 - 1e-9 && f.points.first().is_some_and(on)
             })
         });
         if !made_the_end {

@@ -263,6 +263,11 @@ impl Editor {
         self.loose_ready.take()
     }
 
+    /// The parts « Rainure et languette » picked, once: its box to show.
+    pub fn take_groove_request(&mut self) -> Option<(Vec<Id>, Vec<Id>)> {
+        self.groove_ready.take()
+    }
+
     /// « Tenon et mortaise »'s box closed: its parts are no longer marked.
     pub fn end_tenon(&mut self) {
         self.asked_marks = None;
