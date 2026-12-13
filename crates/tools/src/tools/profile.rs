@@ -55,7 +55,7 @@ use skraft_model::kernel::profile::{self, Corner, Side};
 use skraft_model::{BodyProfile, EntityPath, Id, Operation};
 
 use super::{
-    Bend, Command, Cx, INK, Key, MAGENTA, PICK, PointMarker, PointShape, Preview, SELECTION, Tool, ToolInput, ToolKind, WHITE, copy_key,
+    Bend, Command, Cx, INK, Key, MAGENTA, PointMarker, PointShape, Preview, SELECTION, Tool, ToolInput, ToolKind, WHITE, copy_key,
 };
 use crate::draw::{Drawer, Drawing, Pen};
 use crate::infer::Inference;
@@ -858,8 +858,9 @@ impl ProfileTool {
                 Grip::Fillet(_) => (4.0, PointShape::Round, MAGENTA),
             };
             let radius = if hot { radius + 2.0 } else { radius };
-            // Hovered, filled with the pick colour; a half moon keeps its white.
-            let fill = if hot && shape != PointShape::Half { PICK } else { WHITE };
+            // Hovered, filled with its own colour, as the Stretch's (docs/render/drawer.md); a
+            // half moon keeps its white, its halves told apart.
+            let fill = if hot && shape != PointShape::Half { stroke } else { WHITE };
             d.grip(at, radius, Some(fill), Some(stroke), shape);
         }
         self.lengths(cx, d, &b, inset);

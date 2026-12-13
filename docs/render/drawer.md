@@ -138,10 +138,13 @@ the selection rectangle (`marquee`), « Capturer »'s frame (`capture_frame`, [C
 the square grip, the cross, the markers of the points inferred (`marker`), the grips the tools
 draw (`grip`, from `Drawer::grip`'s `PointShape`, a bar's direction brought onto the screen), a
 text turned about its corner (`turned_text`). A marker tells what a point is, a grip what a click
-takes and moves; a grip hovered or snapped grows, keeping its shape, and the diamond grips only an
+takes and moves; a grip hovered or snapped grows, keeping its shape, and is filled with its own
+colour, its ring's (the Stretch's, the Profile tool's and the Prism's); the diamond grips only an
 arc (the profile's), the filled diamond being the marker of a point on a face. A half moon,
 a round its lower half filled (`Half`), is a grip whose value is made other than recorded: a
-fillet made smaller than its radius; hovered, it keeps its white.
+fillet made smaller than its radius; hovered, it keeps its white, its halves told apart.
+*Why:* the Profile tool and the Prism filled a hovered grip with the pick orange, which the
+magenta of their rings stood too close to.
 
 *Why:* the two stages had their own copies, and their selection rectangles had drifted apart.
 
