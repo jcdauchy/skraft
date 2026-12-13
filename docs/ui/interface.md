@@ -375,7 +375,7 @@ option whose value the kernel refuses: a taper too steep, a round too large, why
 - **A block of a list of groups** (`block.rs`): **`band_block`**, square cornered, framed on the cards' ground, a
   band of a colour, if any, down its left edge (a group's category), its title row on a fainter ground
   closed by a line in the outline's colour, then its body, as wide as the frame (a table in it keeps its cell margin on its edges, `edge_margin`, so that its rows' hover and selection fills reach the frame: `egui_extras` paints none outside the table); its `BlockLook`: `Plain`, `Dimmed` (a group hidden: half opaque, its title
-  alone), `Strong` (its title row on the theme's dark, the title bar's ground and text, `style::title_bar_colors`: the block heading the others); the band against the title and the body, no gap; its title's right margin its top's and bottom's (a button at its right end as far from all three edges); a button in a title on the outlines' colour, a tone deeper than the band in the theme's hue, a little deeper hovered, the band's being a button's at rest (`style::buttons_on_band` and `style::on_band`, a modal box's band and a card's title too); the parts
+  alone), `Strong` (its title row on the theme's dark, the title bar's ground and text, `style::title_bar_colors`: the block heading the others), `StrongDimmed` (a `Strong` block hidden: half opaque, its title alone); the band against the title and the body, no gap; its title's right margin its top's and bottom's (a button at its right end as far from all three edges); a button in a title on the outlines' colour, a tone deeper than the band in the theme's hue, a little deeper hovered, the band's being a button's at rest (`style::buttons_on_band` and `style::on_band`, a modal box's band and a card's title too); the parts
   list's groups and summary ([Parts list](parts-list.md)).
 - **The choices among values listed** (`choice.rs`): **`ChoiceList`**, the one drop-down list,
   framed as the fields (their ground, their outline telling hovered and open, their height),
@@ -386,8 +386,8 @@ option whose value the kernel refuses: a taper too steep, a round too large, why
   laid out in parts of their own weights and inks, a standard « **18 mm** | 2500 mm x 1250 mm »),
   added by `item`,
   `item_lead`, `item_marks` (an icon, its room kept when none, then a mark: a part's materials,
-  their types' icons and swatches), `value`, `option` (greyed or not, its label laid out or not; what it does in a note under the values, the value pointed at's, else the chosen one's, wrapped within the list's width as the ribbon's menus' note: no tip over the next values), `check` and `separator`; `handle`, the list published as a named handle, its values as `<handle>:<k>` in their order (checks and separators not counted); `choice_field`, a
-  `ChoiceList` among texts (`choice_field_handled`: with a handle). **`choice_item`**, a value's row, lit when chosen, in those lists
+  their types' icons and swatches), `value`, `option` (greyed or not, its label laid out or not; what it does in a note under the values, the value pointed at's, else the chosen one's, wrapped within the list's width as the ribbon's menus' note: no tip over the next values), `option_icon` (an `option` with an icon where the check boxes go: a material's types), `check` and `separator`; `handle`, the list published as a named handle, its values as `<handle>:<k>` in their order (checks and separators not counted); `choice_field`, a
+  `ChoiceList` among texts. **`choice_item`**, a value's row, lit when chosen, in those lists
   and in a menu (the tabs' ⋯).
   **Why:** in a card or a box a list is read as a value, like the fields beside it; egui's
   combo box drew a button, a second look for the same thing.
@@ -560,7 +560,7 @@ the caller adds none (`add_space`).
   their own labels.
 - **What depends on a value** (`under`) comes right under it, shown for that value only, its
   label faint.
-- **A choice among values** is a list (`list`, their help in its note). A check box goes in the
+- **A choice among values** is a list (`list`, their help in its note; `list_icons`, each value its icon, the chosen one's in the field: a material's types). A check box goes in the
   fields' column (`row`). A list's menu is as wide as its field, its frame included
   (`style::menu_under`).
 - **What the values make** (`note`): a small faint line in the fields' column.
@@ -754,6 +754,14 @@ not a cube.
 *Why:* at 14 px in the navigator, a part and a free solid drawn both as wireframe polyhedra
 could not be told apart; a fill reads where a shape does not. Three shaded faces, not one,
 because the extrusion and round icons already fill a face.
+
+The material types (`icons::KIND_*`: generic, solid wood, sheet, profile) form a family of their
+own: one cube in cavalier projection — its front face square, its depth at 45° up to the right —,
+each type a variation of it: the cube dotted as concrete (generic), its front face's end grain
+(solid wood), two boards (sheet), an L (profile). A part bought (`icons::BOUGHT`) is a shopping
+basket, drawn flat: not a material. *Why:* the front face drawn square shows what tells the
+types apart, their section, still legible at 14 px; one projection and one angle make them read
+as a set (they mixed an isometric cube, layers, a bar and a tag).
 
 The actions « Grouper » and « Dégrouper » (`icons::MAKE_GROUP`, `icons::UNGROUP`), the model's
 and the drawing's alike, are flat: three squares in an L, touching, then the same squares

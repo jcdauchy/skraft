@@ -18,7 +18,9 @@ use crate::kit::widgets::{
     AttrEvent, AttrRow, AttrTexts, Confirm, FieldLook, Form, FormField, FormValue, ModalBox, PresetMenu, SizeEvent, SizeRow, SizeTexts,
     StdKey, confirm_buttons, form, form_columns, live_area, live_field, live_link, move_row, size_input, size_list, std_attributes,
 };
-use crate::workspaces::common::cards::{color_field, family_label, grain_arrow, kind_label, props, sequence_list, texture_field};
+use crate::workspaces::common::cards::{
+    color_field, family_label, grain_arrow, kind_icon, kind_label, props, sequence_list, texture_field,
+};
 
 /// The description's height, in lines.
 const DESCRIPTION_ROWS: usize = 3;
@@ -456,7 +458,10 @@ impl Dialog {
                 let values: Vec<FormValue> =
                     kinds.iter().map(|k| FormValue { label: kind_label(*k), help: String::new(), enabled: true }).collect();
                 let at = kinds.iter().position(|k| *k == m.kind()).unwrap_or(0);
-                if let Some(k) = f.list(&t!("panel.materials.kind_label"), &values, at, &format!("{ID}:kind")) {
+                // Each type its icon, the parts list's and the material menus' (a finish's have none).
+                let icons: Vec<egui::ImageSource<'static>> = kinds.iter().filter_map(|k| kind_icon(*k)).collect();
+                let icons = if icons.len() == kinds.len() { icons } else { Vec::new() };
+                if let Some(k) = f.list_icons(&t!("panel.materials.kind_label"), &values, &icons, at, &format!("{ID}:kind")) {
                     actions.push(Action::SetMaterialKind(id, kinds[k]));
                 }
             }

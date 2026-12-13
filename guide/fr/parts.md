@@ -58,11 +58,14 @@ En tête de liste, le « Récapitulatif » reprend chaque groupe sur une ligne :
 et ce qu'il faut acheter, la surface d'un panneau, le volume d'un bois massif, la longueur d'un
 profilé, surcotes comprises. Quand ses matières ont un [prix ou une masse
 volumique](materials.md), il donne aussi la masse et le coût de chaque groupe, et leur total.
-Chaque ligne commence par l'icône du type de sa matière et sa couleur. Un clic sur la ligne, ou
-sur sa flèche, amène à son tableau. Le crayon, sur la ligne ou dans la barre du calepinage,
+Chaque ligne commence par l'icône du type de sa matière, dans sa colonne, puis par sa couleur ;
+le titre de chaque tableau les reprend après son œil. Un clic sur la ligne, ou
+sur sa flèche, amène à son tableau, qui s'éclaire un instant pour qu'on le repère ; un groupe
+masqué est d'abord montré de nouveau. Le crayon, sur la ligne ou dans la barre du calepinage,
 ouvre la [boîte de la matière](materials.md) pour en changer les formats, les surcotes ou les
 prix sans quitter la liste. L'œil, à côté du crayon ou au début du titre du tableau, masque le
-groupe ; il n'en reste que le titre, grisé, et un second clic le montre de nouveau.
+groupe ; il n'en reste que le titre, grisé, et un second clic le montre de nouveau. L'œil au
+début du titre du « Récapitulatif » le masque de même.
 
 La dimension standard vient de la [catégorie de la matière](materials.md) : l'épaisseur d'un
 panneau, la section d'un profilé, l'épaisseur brute d'un bois massif (la plus petite qui couvre la
@@ -208,7 +211,7 @@ page ».
 ![La boîte avant d'imprimer la liste des pièces](../images/fr/parts-10-print-list.png)
 
 La liste imprimée est celle de l'écran : seules les pièces de la sélection quand il y en a une,
-sans les groupes masqués par leur œil, dans l'ordre du tri. Chaque page porte en tête le titre,
+sans les groupes ni le récapitulatif masqués par leur œil, dans l'ordre du tri. Chaque page porte en tête le titre,
 le nom du document et la date, et son numéro en bas. Viennent d'abord le « Récapitulatif », avec
 la ligne « Total » quand les matières ont une masse ou un prix, puis chaque groupe sous son titre,
 avec les colonnes de l'écran ; une pièce en miroir est suivie de « (miroir) ».

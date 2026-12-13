@@ -31,7 +31,8 @@ enum Item {
 
 /// The groups `groups` (as the list shows them) on pages `page` large, as a PDF: `document`, the
 /// document's name, `date` today's, in the heading; `colours`, the letters on their colours and
-/// the groups' bands; `per_group`, each group on a page of its own.
+/// the groups' bands; `per_group`, each group on a page of its own; `summary`, the summary first
+/// (not when it is hidden).
 #[allow(clippy::too_many_arguments)]
 pub fn pdf(
     egui_ctx: &egui::Context,
@@ -42,6 +43,7 @@ pub fn pdf(
     page: Vec2,
     colours: bool,
     per_group: bool,
+    summary: bool,
 ) -> Result<Vec<u8>, String> {
     if groups.is_empty() {
         return Err(t!("parts_list.empty"));
@@ -91,7 +93,9 @@ pub fn pdf(
         }
         *y += GAP;
     };
-    put(&mut pages, &mut y, (t!("parts_list.summary"), None), 0, true);
+    if summary {
+        put(&mut pages, &mut y, (t!("parts_list.summary"), None), 0, true);
+    }
     for (k, g) in groups.iter().enumerate() {
         if per_group {
             new_page(&mut pages, &mut y);
@@ -250,10 +254,15 @@ mod tests {
 
     /// The list's PDF: its pages counted; written where `SKRAFT_PRINT_SAMPLE` says (a folder).
     fn printed(groups: &[Group], name: &str, per_group: bool) -> usize {
+        printed_with(groups, name, per_group, true)
+    }
+
+    /// [`printed`], its summary or not.
+    fn printed_with(groups: &[Group], name: &str, per_group: bool, summary: bool) -> usize {
         let editor = skraft_tools::Editor::new(skraft_model::Document::new(), Box::new(skraft_kernel::Inline::default()));
         let ctx = crate::kit::paper::tests::context();
         let page = crate::kit::paper::Paper::A4.points(false);
-        let bytes = super::pdf(&ctx, &editor, groups, "Buffet.skraft", "11/12/2026", page, true, per_group).unwrap();
+        let bytes = super::pdf(&ctx, &editor, groups, "Buffet.skraft", "11/12/2026", page, true, per_group, summary).unwrap();
         assert!(bytes.starts_with(b"%PDF"));
         if let Ok(dir) = std::env::var("SKRAFT_PRINT_SAMPLE") {
             std::fs::write(std::path::Path::new(&dir).join(name), &bytes).unwrap();
@@ -269,6 +278,7 @@ mod tests {
         let groups = [sheet, solid];
         assert_eq!(printed(&groups, "list.pdf", false), 1, "two small groups on one page");
         assert_eq!(printed(&groups, "list-per-group.pdf", true), 3, "the summary, then a page per group");
+        assert_eq!(printed_with(&groups, "list-no-summary.pdf", true, false), 2, "the summary hidden: a page per group");
         assert!(
             super::pdf(
                 &crate::kit::paper::tests::context(),
@@ -278,7 +288,8 @@ mod tests {
                 "",
                 crate::kit::paper::Paper::A4.points(false),
                 true,
-                false
+                false,
+                true
             )
             .is_err(),
             "nothing to print"

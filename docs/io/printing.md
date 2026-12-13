@@ -106,7 +106,7 @@ the groups not hidden by their eye, their rows sorted as shown (`table/print.rs`
 
 - every page headed by « Liste des pièces », the document's name and today's date, numbered at
   its foot, as a diagram's;
-- the **summary** first: a row per group, its count, its total, mass and cost in the screen's
+- the **summary** first, unless hidden by its eye: a row per group, its count, its total, mass and cost in the screen's
   columns, a « Total » row in bold when there are masses or costs;
 - then **each group** under its title (« CP Bouleau / 18 »), its category's band before it in
   colours; its table the screen's columns, a material's letters on their colours (outlined in

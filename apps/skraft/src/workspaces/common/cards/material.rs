@@ -443,14 +443,25 @@ fn material_rows(ui: &mut egui::Ui, doc: &Document, id: Id, actions: &mut Vec<Ac
             let kinds = m.family().kinds();
             let labels: Vec<String> = kinds.iter().map(|k| kind_label(*k)).collect();
             let current = kind_label(kind);
-            let salt = ("material_kind", id);
-            let picked = ui
-                .scope(|ui| {
-                    let id = ui.make_persistent_id(salt);
-                    crate::kit::widgets::choice_field_handled(ui, id, Some(&current), &labels, width, Some("info:material_kind"))
-                })
-                .inner;
-            if let Some(k) = picked.and_then(|p| labels.iter().position(|l| *l == p)) {
+            // Each type its icon (a finish's have none), the chosen one's in the field.
+            let icons = kinds.iter().all(|k| kind_icon(*k).is_some());
+            let mut picked = None;
+            let mut field =
+                crate::kit::widgets::ChoiceList::new(("material_kind", id), current.clone()).handle("info:material_kind").width(width);
+            if icons && let Some(icon) = kind_icon(kind) {
+                field = field.icon(icon);
+            }
+            field.show(ui, |list| {
+                for (k, label) in labels.iter().enumerate() {
+                    let on = *label == current;
+                    let icon = if icons { kind_icon(kinds[k]) } else { None };
+                    let clicked = if icons { list.option_icon(on, true, icon, label.clone(), "") } else { list.item(on, label) };
+                    if clicked && !on {
+                        picked = Some(k);
+                    }
+                }
+            });
+            if let Some(k) = picked {
                 actions.push(Action::SetMaterialKind(id, kinds[k]));
             }
             ui.end_row();

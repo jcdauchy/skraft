@@ -23,6 +23,11 @@ use skraft_model::cutlist::{Category, Group, GroupKind, Row, RowKey, Total, dim_
 
 mod print;
 
+/// The summary's key in the groups hidden: hidden, its title alone.
+fn summary_key() -> egui::Id {
+    egui::Id::unique("parts_list_summary")
+}
+
 /// A group's key among its document's groups: what it gathers.
 fn group_key(g: &Group) -> egui::Id {
     egui::Id::unique("parts_list_group").with(format!("{:?}", g.kind))
@@ -231,6 +236,8 @@ pub struct PartsListState {
     pub sort: Sort,
     hidden: FastSet<egui::Id>,
     scroll_to: Option<egui::Id>,
+    /// The block last scrolled to and when (`egui`'s time): lit a moment, to be found at once.
+    flash: Option<(egui::Id, f64)>,
     /// The groups at a revision, a sort and a selection ([`selection_key`]), and whether they
     /// are the selection's only.
     groups: Option<(u64, Sort, u64, Vec<Group>)>,
@@ -332,6 +339,12 @@ const GAP: f32 = 10.0;
 const QUANTITY_WIDTH: f32 = 56.0;
 /// The « N° » column: a letter or two.
 const NUMBER_WIDTH: f32 = 40.0;
+/// The side of a summary row's type mark, its icon's square (points).
+const KIND_SIDE: f32 = 20.0;
+/// A group's type's icon's side (points), in the summary and in its block's title.
+const KIND_ICON: f32 = 16.0;
+/// The summary's type column's width (points): its mark's, no header text widening it.
+const TYPE_WIDTH: f32 = KIND_SIDE + 4.0;
 const NAME_WIDTH: f32 = 120.0;
 /// The room of a summary row's mini-tools: to its block, its material's box, its eye.
 const MINI_TOOLS: f32 = 3.0 * MINI_SIDE + 2.0 * MINI_GAP + 8.0;
@@ -439,8 +452,8 @@ impl PartsListState {
         super::dialogs::print::buttons(ui, tips, "parts_list", Action::PrintList, actions);
     }
 
-    /// The list as shown — the selection's parts when it holds some, the groups not hidden, in
-    /// their order — as a PDF of pages `page` large (docs/io/printing.md#the-parts-list).
+    /// The list as shown — the selection's parts when it holds some, the summary and the groups
+    /// not hidden, in their order — as a PDF of pages `page` large (docs/io/printing.md#the-parts-list).
     pub fn list_pdf(
         &mut self,
         ctx: &egui::Context,
@@ -452,7 +465,8 @@ impl PartsListState {
     ) -> Result<Vec<u8>, String> {
         let hidden = self.hidden.clone();
         let shown: Vec<Group> = self.groups(editor).iter().filter(|g| !hidden.contains(&group_key(g))).cloned().collect();
-        print::pdf(ctx, editor, &shown, document, &crate::system::dates::today(), page, colours, per_group)
+        let summary = !hidden.contains(&summary_key());
+        print::pdf(ctx, editor, &shown, document, &crate::system::dates::today(), page, colours, per_group, summary)
     }
 
     /// The diagram shown as a PDF of pages `page` large (docs/io/printing.md#cutting-diagrams):
@@ -513,6 +527,7 @@ pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, side
     let mut sort = state.sort;
     let mut hidden = std::mem::take(&mut state.hidden);
     let mut scroll_to = state.scroll_to.take();
+    let mut flash = state.flash.take();
     let groups = state.groups(editor).to_vec();
     let filtered = state.filtered;
     let mut opened = None;
@@ -607,6 +622,13 @@ pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, side
             if scroll_to == Some(key) {
                 r.scroll_to_me(Some(Align::TOP));
                 scroll_to = None;
+                flash = Some((key, ui.input(|i| i.time)));
+            }
+            if let Some((lit, since)) = flash
+                && lit == key
+                && !light_up(ui, r.rect, since)
+            {
+                flash = None;
             }
         }
         ui.add_space(GAP);
@@ -614,6 +636,7 @@ pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, side
     state.sort = sort;
     state.hidden = hidden;
     state.scroll_to = scroll_to;
+    state.flash = flash;
     actions.push(Action::HoverParts(hovered.unwrap_or_default()));
     // « Calepinage »: its box first (decision 0067), the diagram once it is run.
     if let Some(key) = opened
@@ -669,11 +692,12 @@ fn summary_columns(editor: &Editor, groups: &[Group], units: &Units) -> (Vec<(us
 
 /// The summary's least width: its columns', the margins.
 fn summary_least(spacing: f32, kinds: &[(usize, String)], extra: &[String], width_of: &dyn Fn(String) -> f32) -> f32 {
-    NAME_WIDTH
+    TYPE_WIDTH
+        + NAME_WIDTH
         + MINI_TOOLS
         + QUANTITY_WIDTH
         + kinds.iter().map(|(_, h)| h).chain(extra).map(|h| width_of(h.clone())).sum::<f32>()
-        + (kinds.len() + extra.len() + 2) as f32 * spacing
+        + (kinds.len() + extra.len() + 3) as f32 * spacing
         + 16.0
 }
 
@@ -682,6 +706,27 @@ fn least_width(spacing: f32, g: &Group, dim_width: &dyn Fn(Column) -> f32) -> f3
     let columns = columns(g);
     let dims: f32 = columns.iter().filter(|c| c.dim().is_some()).map(|c| dim_width(*c)).sum();
     NUMBER_WIDTH + NAME_WIDTH + QUANTITY_WIDTH + dims + (columns.len() as f32 + 1.0) * spacing + 16.0
+}
+
+/// How long a block scrolled to stays lit, then fades out (seconds).
+const FLASH_HOLD: f64 = 0.6;
+const FLASH_FADE: f64 = 0.9;
+
+/// Lights `rect` (a block scrolled to `since`, `egui`'s time) in the selection's colour: its
+/// outline and a faint fill, held a moment then fading out, so that the eye finds it. Whether
+/// it is still lit.
+fn light_up(ui: &egui::Ui, rect: egui::Rect, since: f64) -> bool {
+    let age = ui.input(|i| i.time) - since;
+    if age >= FLASH_HOLD + FLASH_FADE {
+        return false;
+    }
+    let alpha = if age < FLASH_HOLD { 1.0 } else { 1.0 - ((age - FLASH_HOLD) / FLASH_FADE) as f32 };
+    let accent = ui.visuals().selection.stroke.color;
+    let painter = ui.painter();
+    painter.rect_filled(rect, 0.0, ui.visuals().selection.bg_fill.gamma_multiply(0.15 * alpha));
+    painter.rect_stroke(rect, 0.0, egui::Stroke::new(2.0, accent.gamma_multiply(alpha)), egui::StrokeKind::Inside);
+    ui.ctx().request_repaint();
+    true
 }
 
 /// A cutting diagram's sheet or bar's parts (docs/ui/parts-list.md#a-groups-cutting-diagram):
@@ -815,7 +860,13 @@ fn summary(
     scroll_to: &mut Option<egui::Id>,
     actions: &mut Vec<Action>,
 ) {
+    // Its eye in its title, as a group's: hidden, its title alone. Its own set: the title and
+    // the rows' eyes cannot both hold `hidden`.
+    let key = summary_key();
+    let mut own: FastSet<egui::Id> = hidden.iter().copied().filter(|k| *k == key).collect();
+    let dimmed = own.contains(&key);
     let heading = |ui: &mut egui::Ui| {
+        eye(ui, key, &mut own, "parts_list_summary_hide".to_owned(), None);
         ui.label(bold(ui, &t!("parts_list.summary")));
     };
     let (kinds, extra) = summary_columns(editor, groups, units);
@@ -824,7 +875,7 @@ fn summary(
     let totals_row = has_mass || has_cost;
     let rows = groups.len() + usize::from(totals_row);
     let money = |x: f64| skraft_i18n::number(&format!("{x:.2}"));
-    let last_col = kinds.len() + extra.len() + 1;
+    let last_col = kinds.len() + extra.len() + 2;
     // Its least width: its columns'; narrower, it scrolls sideways on its own, as a block.
     let least = summary_least(ui.spacing().item_spacing.x, &kinds, &extra, width_of);
     let mut table =
@@ -838,6 +889,7 @@ fn summary(
                 .resizable(false)
                 .sense(Sense::click())
                 .cell_layout(Layout::left_to_right(Align::Center))
+                .column(TableColumn::exact(TYPE_WIDTH))
                 .column(TableColumn::remainder().at_least(NAME_WIDTH + MINI_TOOLS).clip(true))
                 .column(TableColumn::exact(QUANTITY_WIDTH));
             for header in kinds.iter().map(|(_, h)| h).chain(&extra) {
@@ -845,7 +897,8 @@ fn summary(
             }
             table
                 .header(HEADER_HEIGHT, |mut header| {
-                    let mut titles = vec![t!("parts_list.summary_column.group"), t!("parts_list.column.quantity")];
+                    // The type's column untitled: its marks say it.
+                    let mut titles = vec![String::new(), t!("parts_list.summary_column.group"), t!("parts_list.column.quantity")];
                     titles.extend(kinds.iter().map(|(_, h)| h.clone()));
                     titles.extend(extra.iter().cloned());
                     for (i, text) in titles.into_iter().enumerate() {
@@ -853,7 +906,7 @@ fn summary(
                             grid(ui, clip, i == last_col, false);
                             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                                 // Centred but the groups' column, as the blocks' headers.
-                                if i > 0 {
+                                if i != 1 {
                                     centre(ui, &text, 0.0);
                                 }
                                 ui.add(egui::Label::new(egui::RichText::new(text).strong()).selectable(false));
@@ -868,7 +921,7 @@ fn summary(
                         // The totals' row: the mass and the cost summed, in bold.
                         if k == groups.len() {
                             let total = |f: fn(&Group) -> Option<f64>| groups.iter().filter_map(f).sum::<f64>();
-                            let mut cells = vec![(t!("parts_list.summary_total"), false), (String::new(), true)];
+                            let mut cells = vec![(String::new(), false), (t!("parts_list.summary_total"), false), (String::new(), true)];
                             cells.extend(kinds.iter().map(|_| (String::new(), true)));
                             if has_mass {
                                 cells.push((money(total(|g| g.mass)), true));
@@ -894,6 +947,14 @@ fn summary(
                         let key = group_key(g);
                         let shown = !hidden.contains(&key);
                         let ink = |text: String| if shown { egui::RichText::new(text) } else { egui::RichText::new(text).weak() };
+                        // Its type's icon in a column of its own (OpenCutList's).
+                        row.col(|ui| {
+                            grid(ui, clip, false, bottom);
+                            ui.with_layout(Layout::top_down(Align::Center), |ui| {
+                                ui.add_space(((ui.available_height() - KIND_SIDE) / 2.0).max(0.0));
+                                kind_mark(ui, editor, g, shown);
+                            });
+                        });
                         row.col(|ui| {
                             grid(ui, clip, false, bottom);
                             // Its mini-tools at the cell's right end: to its block — lit
@@ -910,13 +971,15 @@ fn summary(
                                     .show(ui)
                                     .tip(t!("parts_list.group.go_tip"));
                                 crate::kit::handles::publish(|| format!("parts_list_go:{k}"), go.rect);
+                                // A group hidden is shown again: there would be nothing to go to.
                                 if go.clicked() {
+                                    hidden.remove(&key);
                                     *scroll_to = Some(key);
                                 }
                                 ui.add_space(spacing - MINI_GAP);
                                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                                     ui.spacing_mut().item_spacing.x = spacing;
-                                    kind_mark(ui, editor, g);
+                                    // The bought items' swatch is empty, their titles lined up.
                                     swatch(ui, editor, g);
                                     // Before the title, which may be cut: never over the tools.
                                     if matches!(g.kind, GroupKind::Material { fit: Fit::Off, .. }) {
@@ -952,6 +1015,7 @@ fn summary(
                         // A click on the row, but on a mini-tool: to its block, the default tool.
                         let response = row.response().on_hover_cursor(egui::CursorIcon::PointingHand);
                         if response.clicked() {
+                            hidden.remove(&key);
                             *scroll_to = Some(key);
                         }
                     });
@@ -970,8 +1034,14 @@ fn summary(
             table(ui)
         }
     };
-    let r = crate::kit::widgets::band_block(ui, None, crate::kit::widgets::BlockLook::Strong, heading, body);
+    let look = if dimmed { crate::kit::widgets::BlockLook::StrongDimmed } else { crate::kit::widgets::BlockLook::Strong };
+    let r = crate::kit::widgets::band_block(ui, None, look, heading, body);
     crate::kit::handles::publish(|| "parts_list_summary".to_owned(), r.rect);
+    if own.contains(&key) {
+        hidden.insert(key);
+    } else {
+        hidden.remove(&key);
+    }
 }
 
 /// A cell's borders, as OpenCutList's tables, rather than striped rows: a line under it but
@@ -1006,16 +1076,15 @@ fn bold(ui: &egui::Ui, text: &str) -> egui::RichText {
 }
 
 /// A group's mark before its title, its texts lined up: its material's swatch; the « Aucune »
-/// swatch without material, the bought mark for the bought items.
+/// swatch without material, its room empty for the bought items (their type's mark says them).
 fn swatch(ui: &mut egui::Ui, editor: &Editor, g: &Group) {
     let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
     let materials = crate::workspaces::common::cards::materials::paint_material;
     match &g.kind {
         GroupKind::Material { material, .. } => materials(ui, editor.document(), rect, *material, 2.0),
         GroupKind::None => crate::workspaces::common::cards::materials::paint_none(ui, rect, ui.visuals().weak_text_color(), 2.0),
-        GroupKind::Bought => {
-            egui::Image::new(crate::kit::icons::BOUGHT).tint(ui.visuals().text_color()).paint_at(ui, rect.expand(1.0));
-        }
+        // No material: its type's mark says it ([`kind_of`]).
+        GroupKind::Bought => {}
     }
 }
 
@@ -1026,14 +1095,26 @@ fn row_hovered(ui: &egui::Ui, clip: egui::Rect) -> bool {
     ui.ctx().pointer_hover_pos().is_some_and(|p| row.contains(p) && ui.ctx().layer_id_at(p) == Some(ui.layer_id()))
 }
 
-/// A summary row's mark before its swatch: its material's type's icon (OpenCutList's); its room
-/// kept for the others, the titles lined up.
-fn kind_mark(ui: &mut egui::Ui, editor: &Editor, g: &Group) {
-    let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-    let GroupKind::Material { material, .. } = &g.kind else { return };
-    let Ok(m) = editor.document().material(*material) else { return };
-    if let Some(icon) = crate::workspaces::common::cards::kind_icon(m.kind()) {
-        egui::Image::new(icon).tint(ui.visuals().text_color()).paint_at(ui, rect);
+/// A summary row's type, in its column (OpenCutList's): its material's type's icon, the bought
+/// mark for the bought items, none without material; in the text's ink, faint while the group
+/// is hidden.
+fn kind_mark(ui: &mut egui::Ui, editor: &Editor, g: &Group, shown: bool) {
+    let (rect, _) = ui.allocate_exact_size(vec2(KIND_SIDE, KIND_SIDE), Sense::hover());
+    let Some(icon) = kind_of(editor, g) else { return };
+    let ink = if shown { ui.visuals().text_color() } else { ui.visuals().weak_text_color() };
+    let glyph = egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(KIND_ICON));
+    egui::Image::new(icon).tint(ink).paint_at(ui, glyph);
+}
+
+/// A group's type's icon: its material's type's, the bought mark for the bought items, none
+/// without material.
+fn kind_of(editor: &Editor, g: &Group) -> Option<egui::ImageSource<'static>> {
+    match &g.kind {
+        GroupKind::Material { material, .. } => {
+            editor.document().material(*material).ok().and_then(|m| crate::workspaces::common::cards::kind_icon(m.kind()))
+        }
+        GroupKind::Bought => Some(crate::kit::icons::BOUGHT),
+        GroupKind::None => None,
     }
 }
 
@@ -1072,7 +1153,14 @@ fn block_title(
     actions: &mut Vec<Action>,
 ) {
     eye(ui, group_key(g), hidden, format!("parts_list_hide:{k}"), None);
-    swatch(ui, editor, g);
+    // Its type's icon between its eye and its swatch, as its summary row's.
+    if let Some(icon) = kind_of(editor, g) {
+        let (rect, _) = ui.allocate_exact_size(vec2(KIND_ICON, KIND_ICON), Sense::hover());
+        egui::Image::new(icon).tint(ui.visuals().text_color()).paint_at(ui, rect);
+    }
+    if g.kind != GroupKind::Bought {
+        swatch(ui, editor, g);
+    }
     let (name, dim) = title(g, units);
     let r = ui.add(egui::Label::new(bold(ui, &name)).selectable(false));
     crate::kit::handles::publish(|| format!("parts_list_group:{k}"), r.rect);
