@@ -29,6 +29,7 @@ skpwright = { workspace = true, optional = true }
 zip = { workspace = true, optional = true }
 flate2 = { workspace = true, optional = true }
 clipper2-rust.workspace = true
+spade.workspace = true
 glam.workspace = true
 serde.workspace = true
 rmp-serde.workspace = true
