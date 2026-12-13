@@ -151,12 +151,7 @@ pub const WORKSPACES: &[Workspace] = &[
                         &["edit.group", "edit.ungroup", "edit.make_unique", "edit.imprint"],
                         &["edit.group", "edit.ungroup", "edit.make_unique", "edit.imprint"],
                     ),
-                    group(
-                        "joints",
-                        || t!("ribbon.group.joints"),
-                        &["tool.tenon_mortise"],
-                        &["tool.tenon_mortise"],
-                    ),
+                    group("joints", || t!("ribbon.group.joints"), &["tool.tenon_mortise"], &["tool.tenon_mortise"]),
                 ],
             },
             Tab {
