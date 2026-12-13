@@ -191,8 +191,7 @@ fn grid(p: &mut Pen, l: &Layout) {
 
 /// The 100 mm (4″) ruler to check the print's size, in the bottom margin.
 fn ruler(p: &mut Pen, l: &Layout, units: &Units) {
-    let (length, step, label) =
-        if crate::presets::imperial(units) { (101.6, 25.4, "4″") } else { (100.0, 10.0, "100 mm") };
+    let (length, step, label) = if crate::presets::imperial(units) { (101.6, 25.4, "4″") } else { (100.0, 10.0, "100 mm") };
     let x = l.margin;
     if x + length > l.page.x - l.margin + 0.01 {
         return;
@@ -394,11 +393,8 @@ mod tests {
             DVec2::new(-500.0, 90.0),
             DVec2::new(-500.0, 0.0),
         ];
-        let lines = ViewLines {
-            visible: vec![outline],
-            hidden: vec![vec![DVec2::new(0.0, 0.0), DVec2::new(0.0, 90.0)]],
-            sources: vec![None],
-        };
+        let lines =
+            ViewLines { visible: vec![outline], hidden: vec![vec![DVec2::new(0.0, 0.0), DVec2::new(0.0, 90.0)]], sources: vec![None] };
         Piece::new("Traverse".to_owned(), 2, false, 18.0, &lines)
     }
 

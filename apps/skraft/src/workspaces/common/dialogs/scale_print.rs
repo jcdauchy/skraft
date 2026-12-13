@@ -507,9 +507,7 @@ impl Dialog {
             Mode::Parts => self
                 .ticks()
                 .filter_map(|e| {
-                    ready(e.piece.as_ref())
-                        .cloned()
-                        .or_else(|| part_job(editor, &e.row, e.paths(only).len()).map(|job| Arc::new(job())))
+                    ready(e.piece.as_ref()).cloned().or_else(|| part_job(editor, &e.row, e.paths(only).len()).map(|job| Arc::new(job())))
                 })
                 .collect(),
             Mode::Assembly => {
@@ -578,9 +576,7 @@ impl Dialog {
     fn layouts(&self) -> Vec<Layout> {
         let setup = self.choice.setup();
         match self.choice.mode {
-            Mode::Parts => {
-                self.ticks().filter_map(|e| e.row.dims).map(|d| layout::layout(DVec2::new(d[0], d[1]), &setup)).collect()
-            }
+            Mode::Parts => self.ticks().filter_map(|e| e.row.dims).map(|d| layout::layout(DVec2::new(d[0], d[1]), &setup)).collect(),
             Mode::Assembly => ready(self.assembly.as_ref().map(|(_, s)| s))
                 .filter(|_| self.ticks().next().is_some())
                 .map(|p| self.choice.layout(p))
@@ -911,9 +907,8 @@ impl Dialog {
         let height = (ui.ctx().content_rect().height() - 340.0).clamp(240.0, 560.0);
         // The part previewed: the one chosen if ticked, else the first ticked.
         let only = self.selection_only;
-        let ticked: Vec<usize> = (0..self.entries.len())
-            .filter(|&k| self.entries[k].checked && self.entries[k].listed(self.choice.mode, only))
-            .collect();
+        let ticked: Vec<usize> =
+            (0..self.entries.len()).filter(|&k| self.entries[k].checked && self.entries[k].listed(self.choice.mode, only)).collect();
         if !ticked.contains(&self.current)
             && let Some(&first) = ticked.first()
         {
@@ -940,9 +935,7 @@ impl Dialog {
             }
         });
         let piece = match self.choice.mode {
-            Mode::Parts => {
-                ticked.contains(&self.current).then(|| ready(self.entries[self.current].piece.as_ref()).cloned()).flatten()
-            }
+            Mode::Parts => ticked.contains(&self.current).then(|| ready(self.entries[self.current].piece.as_ref()).cloned()).flatten(),
             Mode::Assembly => self.shown_assembly().filter(|_| !ticked.is_empty()),
         };
         let Some(piece) = piece else {

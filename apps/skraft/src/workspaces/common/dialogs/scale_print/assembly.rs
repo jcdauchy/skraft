@@ -29,15 +29,8 @@ pub enum Direction {
 }
 
 impl Direction {
-    pub const ALL: [Direction; 7] = [
-        Direction::Current,
-        Direction::Front,
-        Direction::Top,
-        Direction::Right,
-        Direction::Left,
-        Direction::Back,
-        Direction::Iso,
-    ];
+    pub const ALL: [Direction; 7] =
+        [Direction::Current, Direction::Front, Direction::Top, Direction::Right, Direction::Left, Direction::Back, Direction::Iso];
 
     pub fn label(self) -> String {
         match self {

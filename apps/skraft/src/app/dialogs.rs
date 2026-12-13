@@ -195,8 +195,7 @@ impl SkraftApp {
         };
         let names = self.prefs.presets.names::<Choice>();
         let textures = viewport.textures_progress(ctx, d.editor.document());
-        let mut render =
-            |ask: PictureAsk| viewport.parts_picture(frame, d.id, &d.editor, &theme, ask.parts, ask.camera, ask.size, ask.ppp);
+        let mut render = |ask: PictureAsk| viewport.parts_picture(frame, d.id, &d.editor, &theme, ask.parts, ask.camera, ask.size, ask.ppp);
         dialog.prepare(ctx, &d.editor, textures, &mut render);
         match dialog.show(ctx, &d.editor, &names) {
             Answer::Open => {}
