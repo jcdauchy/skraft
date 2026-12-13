@@ -120,6 +120,73 @@ impl Document {
         Ok(out)
     }
 
+    /// Under « Celle-ci », the generators of the parts made `made` reaches (paths from the
+    /// module `context` leads into, after [`Document::stretch_tree`] made the modules on the way
+    /// their own) whose parts are placed elsewhere too: each copied (`copy_generator`), the
+    /// occurrences reached placing the copy's parts — a module on the way still shared copied
+    /// onto them (`copy_module_onto`) —, so that stretching its source changes only these
+    /// (docs/model/generators.md#the-parts-made).
+    pub(crate) fn own_generators(&mut self, context: &[Id], made: &[(Vec<Id>, Stretch, f64)]) -> Result<()> {
+        let counts = self.counts_in_model();
+        // Each generator reached, with the paths of the parts made reaching it.
+        let mut reached: BTreeMap<Id, Vec<Vec<Id>>> = BTreeMap::new();
+        for (path, _, _) in made {
+            let Some((&entity, inner)) = path.split_last() else { continue };
+            let at: Vec<Id> = context.iter().chain(inner).copied().collect();
+            let Ok(o) = self.resolve(&EntityPath::new(at, entity)) else { continue };
+            let Some((g, _)) = self.standing_for(o.component) else { continue };
+            reached.entry(g.id).or_default().push(path.clone());
+        }
+        for (generator, paths) in reached {
+            let g = self.generator(generator).ok_or(Error::NotFound(generator))?;
+            let parts: BTreeSet<Id> = g.outputs.iter().map(|o| o.part).filter(|p| self.part(*p).is_ok()).collect();
+            let placed: u64 = parts.iter().map(|p| counts.get(p).copied().unwrap_or(0)).sum();
+            let here = paths
+                .iter()
+                .filter(|p| {
+                    let (&entity, inner) = p.split_last().expect("a path is not empty");
+                    let at: Vec<Id> = context.iter().chain(inner).copied().collect();
+                    self.resolve(&EntityPath::new(at, entity)).is_ok_and(|o| parts.contains(&o.component))
+                })
+                .count() as u64;
+            if placed <= here {
+                continue;
+            }
+            let (_, copies) = self.copy_generator(generator)?;
+            for path in &paths {
+                self.place_copies(context, path, &copies)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The occurrence `path` leads to from the module `context` leads into placing the copy
+    /// of its part (`copies`), or the first module on the way still placed elsewhere too
+    /// copied onto them.
+    fn place_copies(&mut self, context: &[Id], path: &[Id], copies: &BTreeMap<Id, Id>) -> Result<()> {
+        let mut at = self.context_of(context)?;
+        for (k, &occurrence) in path.iter().enumerate() {
+            let component = self.module(at)?.occurrence(occurrence).ok_or(Error::NotFound(occurrence))?.component;
+            let last = k + 1 == path.len();
+            let to = if let Some(to) = copies.get(&component) {
+                Some(*to)
+            } else if self.module(component).is_ok() && (last || self.occurrence_count(component) > 1) {
+                // A module standing for a part made (chained), or one placed elsewhere too.
+                self.holds_any(component, copies).then(|| self.copy_module_onto(component, copies)).transpose()?
+            } else {
+                None
+            };
+            if let Some(to) = to {
+                if let Some(o) = self.module_mut(at)?.occurrence_mut(occurrence) {
+                    o.component = to;
+                }
+                return Ok(());
+            }
+            at = component;
+        }
+        Ok(())
+    }
+
     /// The sources of the generators of the parts made `made` (paths from the module `context`
     /// leads into, as after the stretch: its modules maybe made unique) stretched, each once, by
     /// the stretch the first of its parts saw; its parts then follow it.

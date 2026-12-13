@@ -186,6 +186,12 @@ each output's solid computed (`GeneratorKind::solid`) and given to its generated
   by, never moved, only the outermost source stretched — its generator makes the generated
   body of the next source again, which carries that module where it goes. *Why*: stretching
   the inner source, a generated body, or moving the module would move its panels twice.
+- **Stretched alone, they get a generator of their own**: under « Celle-ci » (`Scope::This`), a
+  generator reached whose parts are placed elsewhere too — a module copied, made its own by the
+  stretch — is copied first (`own_generators`, `copy_generator`), the occurrences reached
+  placing the copy's parts (a module on the way still shared copied onto them,
+  `copy_module_onto`): its source stretched, the other copies keep theirs. *Why*: the module
+  made its own would else still share its panels' source, and the other copies follow.
 - **Its preview shows the source stretched**: in wireframe where it lies, once per generator
   reached (`Document::sources_stretched`, the editor's `stretched_sources`), all the parts it
   made beside those reached hidden (`Preview::hides_deep`), since they all follow: neither

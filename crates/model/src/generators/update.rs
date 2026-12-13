@@ -397,7 +397,7 @@ impl Document {
 
     /// A copy of the generator `generator`: its source, its kind, its outputs, each part copied
     /// (a chained one's generator copied in turn); with the copies of the parts by the originals.
-    fn copy_generator(&mut self, generator: Id) -> Result<(Id, BTreeMap<Id, Id>)> {
+    pub(super) fn copy_generator(&mut self, generator: Id) -> Result<(Id, BTreeMap<Id, Id>)> {
         let g = self.generator(generator).cloned().ok_or(Error::NotFound(generator))?;
         let id = self.fresh_id();
         let mut parts: BTreeMap<Id, Id> = BTreeMap::new();
@@ -421,7 +421,7 @@ impl Document {
 
     /// A copy of the module `module` placing, in place of the parts of `parts`, their copies —
     /// and, in place of a module holding some at any depth, its copy so made.
-    fn copy_module_onto(&mut self, module: Id, parts: &BTreeMap<Id, Id>) -> Result<Id> {
+    pub(super) fn copy_module_onto(&mut self, module: Id, parts: &BTreeMap<Id, Id>) -> Result<Id> {
         let copy = self.copy_component(module)?;
         let occurrences: Vec<(Id, Id)> = self.module(copy)?.occurrences().iter().map(|o| (o.id, o.component)).collect();
         for (occurrence, component) in occurrences {
@@ -438,7 +438,7 @@ impl Document {
     }
 
     /// Does the module `module` place one of `parts`, at any depth?
-    fn holds_any(&self, module: Id, parts: &BTreeMap<Id, Id>) -> bool {
+    pub(super) fn holds_any(&self, module: Id, parts: &BTreeMap<Id, Id>) -> bool {
         self.module(module).is_ok_and(|m| {
             m.occurrences()
                 .iter()
