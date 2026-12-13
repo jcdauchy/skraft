@@ -236,6 +236,8 @@ pub struct PartsListState {
     pub sort: Sort,
     hidden: FastSet<egui::Id>,
     scroll_to: Option<egui::Id>,
+    /// The block last scrolled to and when (`egui`'s time): lit a moment, to be found at once.
+    flash: Option<(egui::Id, f64)>,
     /// The groups at a revision, a sort and a selection ([`selection_key`]), and whether they
     /// are the selection's only.
     groups: Option<(u64, Sort, u64, Vec<Group>)>,
@@ -525,6 +527,7 @@ pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, side
     let mut sort = state.sort;
     let mut hidden = std::mem::take(&mut state.hidden);
     let mut scroll_to = state.scroll_to.take();
+    let mut flash = state.flash.take();
     let groups = state.groups(editor).to_vec();
     let filtered = state.filtered;
     let mut opened = None;
@@ -619,6 +622,13 @@ pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, side
             if scroll_to == Some(key) {
                 r.scroll_to_me(Some(Align::TOP));
                 scroll_to = None;
+                flash = Some((key, ui.input(|i| i.time)));
+            }
+            if let Some((lit, since)) = flash
+                && lit == key
+                && !light_up(ui, r.rect, since)
+            {
+                flash = None;
             }
         }
         ui.add_space(GAP);
@@ -626,6 +636,7 @@ pub fn list(ui: &mut egui::Ui, editor: &Editor, state: &mut PartsListState, side
     state.sort = sort;
     state.hidden = hidden;
     state.scroll_to = scroll_to;
+    state.flash = flash;
     actions.push(Action::HoverParts(hovered.unwrap_or_default()));
     // « Calepinage »: its box first (decision 0067), the diagram once it is run.
     if let Some(key) = opened
@@ -695,6 +706,27 @@ fn least_width(spacing: f32, g: &Group, dim_width: &dyn Fn(Column) -> f32) -> f3
     let columns = columns(g);
     let dims: f32 = columns.iter().filter(|c| c.dim().is_some()).map(|c| dim_width(*c)).sum();
     NUMBER_WIDTH + NAME_WIDTH + QUANTITY_WIDTH + dims + (columns.len() as f32 + 1.0) * spacing + 16.0
+}
+
+/// How long a block scrolled to stays lit, then fades out (seconds).
+const FLASH_HOLD: f64 = 0.6;
+const FLASH_FADE: f64 = 0.9;
+
+/// Lights `rect` (a block scrolled to `since`, `egui`'s time) in the selection's colour: its
+/// outline and a faint fill, held a moment then fading out, so that the eye finds it. Whether
+/// it is still lit.
+fn light_up(ui: &egui::Ui, rect: egui::Rect, since: f64) -> bool {
+    let age = ui.input(|i| i.time) - since;
+    if age >= FLASH_HOLD + FLASH_FADE {
+        return false;
+    }
+    let alpha = if age < FLASH_HOLD { 1.0 } else { 1.0 - ((age - FLASH_HOLD) / FLASH_FADE) as f32 };
+    let accent = ui.visuals().selection.stroke.color;
+    let painter = ui.painter();
+    painter.rect_filled(rect, 0.0, ui.visuals().selection.bg_fill.gamma_multiply(0.15 * alpha));
+    painter.rect_stroke(rect, 0.0, egui::Stroke::new(2.0, accent.gamma_multiply(alpha)), egui::StrokeKind::Inside);
+    ui.ctx().request_repaint();
+    true
 }
 
 /// A cutting diagram's sheet or bar's parts (docs/ui/parts-list.md#a-groups-cutting-diagram):
@@ -939,7 +971,9 @@ fn summary(
                                     .show(ui)
                                     .tip(t!("parts_list.group.go_tip"));
                                 crate::kit::handles::publish(|| format!("parts_list_go:{k}"), go.rect);
+                                // A group hidden is shown again: there would be nothing to go to.
                                 if go.clicked() {
+                                    hidden.remove(&key);
                                     *scroll_to = Some(key);
                                 }
                                 ui.add_space(spacing - MINI_GAP);
@@ -981,6 +1015,7 @@ fn summary(
                         // A click on the row, but on a mini-tool: to its block, the default tool.
                         let response = row.response().on_hover_cursor(egui::CursorIcon::PointingHand);
                         if response.clicked() {
+                            hidden.remove(&key);
                             *scroll_to = Some(key);
                         }
                     });

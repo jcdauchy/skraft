@@ -60,7 +60,8 @@ profilé, surcotes comprises. Quand ses matières ont un [prix ou une masse
 volumique](materials.md), il donne aussi la masse et le coût de chaque groupe, et leur total.
 Chaque ligne commence par l'icône du type de sa matière, dans sa colonne, puis par sa couleur ;
 le titre de chaque tableau les reprend après son œil. Un clic sur la ligne, ou
-sur sa flèche, amène à son tableau. Le crayon, sur la ligne ou dans la barre du calepinage,
+sur sa flèche, amène à son tableau, qui s'éclaire un instant pour qu'on le repère ; un groupe
+masqué est d'abord montré de nouveau. Le crayon, sur la ligne ou dans la barre du calepinage,
 ouvre la [boîte de la matière](materials.md) pour en changer les formats, les surcotes ou les
 prix sans quitter la liste. L'œil, à côté du crayon ou au début du titre du tableau, masque le
 groupe ; il n'en reste que le titre, grisé, et un second clic le montre de nouveau. L'œil au

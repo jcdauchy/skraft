@@ -103,7 +103,9 @@ placed, in which material, of which size, how many.
   the document's currency), each shown when a group has one: its stock's volume times its
   material's density and price at its standard (`share_of`, docs/decisions/0064); a last row
   « Total » sums the masses and the costs. A click on a row, but on a mini-tool, does as its
-  arrow, the default: the list scrolls to its block. Wider than the list, it scrolls sideways on
+  arrow, the default: the list scrolls to its block, shown again first when it is hidden, and
+  lights it a moment — the selection's outline and a faint fill, held 0.6 s then fading out in
+  0.9 s (`light_up`) — so that the eye finds it. Wider than the list, it scrolls sideways on
   its own, as a block (under a finger, with the whole list).
 - **Hidden** (the eye, in the summary or the block's title; the summary's own in its title): the block dimmed, its title alone,
   its row in the summary weak with a struck eye; per document, for the session
